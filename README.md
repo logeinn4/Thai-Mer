@@ -17,8 +17,8 @@ Then open <http://127.0.0.1:5173>. Opening `index.html` as a file won't work, be
 ## What's inside
 
 - **Timer:** 15, 25, 45 or 60 minutes, or any length up to 12 hours. It stays accurate in a background tab.
-- **Scenes:** Rainy desk, Night train, Lantern river, Island sunset, Noodle street, Snow cabin, Moon camp, Sunflower field, Panda zoo, Coral reef. All are drawn in code, with no image files.
-- **Sounds:** a lofi beat, rain, thunder, waves, fireplace, wind, birdsong, a stream, crickets, train, vinyl and brown noise. All are generated in the browser, with no audio files.
+- **Scenes:** Rainy desk, Night train, Lantern river, Island sunset, Beirut balcony, Snow cabin, Solar system, Moon camp, Cat café, Desert camp, Blossom garden, Rooftop night, Sunflower field, Panda zoo, Coral reef. All are drawn in code, with no image files.
+- **Sounds:** a lofi beat, rain, thunder, waves, fireplace, wind, birdsong, a stream, wind chimes, café chatter, a purring cat, the city at night, deep space, crickets, train, vinyl and brown noise. All are generated in the browser, with no audio files.
 - **Keys:** `Space` starts and pauses, `F` is full screen, `Esc` closes a panel.
 
 ## Music services
@@ -63,7 +63,7 @@ Private playlists show an error in Anghami's embedded player, because it never r
 
 ### After you put the site online
 
-Add the online address too, such as `https://YOUR-NAME.github.io/YOUR-REPO/callback.html`, as a redirect URI in both places.
+Add the online address too, such as `https://logeinn4.github.io/Thai-Mer/callback.html`, as a redirect URI in both places.
 
 To remove access completely, use [Spotify's app list](https://www.spotify.com/account/apps/) or [Google's](https://myaccount.google.com/connections).
 

@@ -2,14 +2,22 @@ import study from './study.js';
 import train from './train.js';
 import lanterns from './lanterns.js';
 import beach from './beach.js';
-import soi from './soi.js';
 import cabin from './cabin.js';
 import space from './space.js';
 import sunflowers from './sunflowers.js';
 import panda from './panda.js';
 import reef from './reef.js';
+import balcony from './balcony.js';
+import catcafe from './catcafe.js';
+import desert from './desert.js';
+import sakura from './sakura.js';
+import rooftop from './rooftop.js';
+import solar from './solar.js';
 
-export const SCENES = [study, train, lanterns, beach, soi, cabin, space, sunflowers, panda, reef];
+export const SCENES = [
+  study, train, lanterns, beach, balcony, cabin, solar, space,
+  catcafe, desert, sakura, rooftop, sunflowers, panda, reef,
+];
 
 const FRAME = 1000 / 12; // Low on purpose: it reads as hand-drawn.
 const STILL_AT = 8; // The moment shown when motion is off.

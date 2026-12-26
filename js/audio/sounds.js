@@ -197,6 +197,95 @@ export const SOUNDS = [
     }),
   },
   {
+    id: 'chimes',
+    name: 'Wind chimes',
+    make: build((r, ctx) => {
+      const ring = eventLoop(ctx, 23, (add) => {
+        for (let at = rand(0, 1); at < 22; at += rand(1.2, 4.2)) {
+          for (let n = 0, hits = 1 + Math.floor(rand(0, 4)); n < hits; n++) {
+            const f = [1047, 1175, 1319, 1568, 1760, 2093][Math.floor(rand(0, 6))], amp = rand(0.04, 0.13);
+            add(at + n * rand(0.1, 0.32), 3, (t) =>
+              amp * Math.min(1, t / 0.003) * (Math.sin(6.283 * f * t) * Math.exp(-t / 0.75) + 0.35 * Math.sin(6.283 * f * 2.76 * t) * Math.exp(-t / 0.22)));
+          }
+        }
+      });
+      r.loop(ring, 0.8);
+    }),
+  },
+  {
+    id: 'cafe',
+    name: 'Café chatter',
+    make: build((r, ctx) => {
+      // Overlapping hums shaped like speech, too blurred to be words
+      const talk = eventLoop(ctx, 17, (add) => {
+        for (let voice = 0; voice < 7; voice++) {
+          const pitch = rand(105, 235);
+          for (let at = rand(0, 1); at < 17; at += rand(0.13, 0.3)) {
+            if (Math.random() < 0.14) at += rand(0.4, 1.8);
+            const f = pitch * rand(0.88, 1.16), len = rand(0.1, 0.24), amp = rand(0.02, 0.05), tone = rand(2, 6);
+            add(at, len, (t) => {
+              const p = 6.283 * f * t;
+              return amp * Math.sin((Math.PI * t) / len) * (Math.sin(p) + 0.6 * Math.sin(p * 2) + 0.5 * Math.sin(p * Math.round(tone)) + 0.25 * (Math.random() * 2 - 1));
+            });
+          }
+        }
+      });
+      r.loop(talk, 0.75, ['lowpass', 950]);
+      const cups = eventLoop(ctx, 21, (add) => {
+        for (let i = 0; i < 13; i++) {
+          const f = rand(2300, 4600), amp = rand(0.03, 0.1);
+          add(rand(0, 21), 0.35, (t) => amp * (Math.sin(6.283 * f * t) + 0.5 * Math.sin(6.283 * f * 1.51 * t)) * Math.exp(-t / 0.05));
+        }
+      });
+      r.loop(cups, 0.6);
+      r.loop(noiseLoop(ctx, 7, pink), 0.12, ['bandpass', 500, 0.5]);
+    }),
+  },
+  {
+    id: 'purr',
+    name: 'Cat purring',
+    make: build((r, ctx) => {
+      const purr = eventLoop(ctx, 11.2, (add) => {
+        for (let breath = 0; breath < 8; breath++) {
+          const out = breath % 2, len = 1.32, rate = out ? 23 : 26;
+          add(breath * 1.4, len, (t) =>
+            (Math.random() * 1.2 - 0.6 + Math.sin(6.283 * 62 * t)) * Math.exp(-((t * rate) % 1) * 4) * Math.sin((Math.PI * t) / len) ** 0.6 * (out ? 0.75 : 1));
+        }
+      });
+      r.loop(purr, 0.75, ['lowpass', 420]);
+    }),
+  },
+  {
+    id: 'city',
+    name: 'City at night',
+    make: build((r, ctx) => {
+      const hum = r.loop(noiseLoop(ctx, 9, brown), 0.55, ['lowpass', 300]);
+      r.lfo(hum.gain, 0.07, 0.12);
+      const cars = eventLoop(ctx, 31, (add) => {
+        for (let i = 0; i < 6; i++) {
+          const next = pink(), len = rand(4, 7), amp = rand(0.25, 0.6);
+          add(i * 5.1 + rand(0, 2), len, (t) => next() * amp * Math.sin((Math.PI * t) / len) ** 3);
+        }
+      });
+      r.loop(cars, 0.8, ['lowpass', 850]);
+    }),
+  },
+  {
+    id: 'drone',
+    name: 'Deep space',
+    make: build((r, ctx) => {
+      // Every pitch and swell fits the loop a whole number of times, so it never clicks
+      const pad = eventLoop(ctx, 20, (add) => {
+        for (const [f, amp, swell] of [[55, 0.2, 1], [82.5, 0.13, 2], [110, 0.12, 3], [110.35, 0.09, 1], [165, 0.07, 2], [220.2, 0.045, 3], [277.2, 0.03, 1], [330, 0.025, 2]]) {
+          add(0, 20, (t) => amp * Math.sin(6.283185307 * f * t) * (0.62 + 0.38 * Math.sin((6.283185307 * swell * t) / 20 + f)));
+        }
+      });
+      r.loop(pad, 0.9);
+      const air = r.loop(noiseLoop(ctx, 8, pink), 0.1, ['bandpass', 520, 1.2]);
+      r.lfo(air.filters[0].frequency, 0.04, 260);
+    }),
+  },
+  {
     id: 'crickets',
     name: 'Night crickets',
     make: build((r, ctx) => {
