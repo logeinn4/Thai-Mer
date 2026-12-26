@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Thai-Mer</title>
+  <meta name="description" content="A lofi focus timer with animated pixel scenes, ambient sounds and your own music.">
+  <meta name="theme-color" content="#14202a">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <!-- 'unsafe-eval' is only here because Spotify's player script needs it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-src https://open.spotify.com https://widget.anghami.com https://www.youtube.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-state="idle">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div id="curtain" aria-hidden="true"></div>
+
+  <header class="top chrome">
+    <h1>Thai-Mer</h1>
+    <button type="button" class="btn icon" id="fullscreen" aria-label="Full screen" title="Full screen (F)">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h4v2H3v2H1zM7 1h4v4H9V3H7zM1 7h2v2h2v2H1zM9 7h2v4H7V9h2z"/></svg>
+    </button>
+  </header>
+
+  <main class="clock">
+    <div id="time" role="timer" aria-label="Time left"><svg viewBox="0 0 34 9" shape-rendering="crispEdges" aria-hidden="true"><path/></svg><span class="sr" id="time-text"></span></div>
+
+    <div class="under">
+      <div id="setup">
+        <div class="presets" role="group" aria-label="Timer length">
+          <button type="button" class="btn" data-minutes="15">15 min</button>
+          <button type="button" class="btn" data-minutes="25">25 min</button>
+          <button type="button" class="btn" data-minutes="45">45 min</button>
+          <button type="button" class="btn" data-minutes="60">1 hr</button>
+          <button type="button" class="btn" id="custom-open" aria-expanded="false" aria-controls="custom">Custom</button>
+        </div>
+        <form id="custom" hidden>
+          <label><input type="number" name="h" min="0" max="12" inputmode="numeric" value="0"> hr</label>
+          <label><input type="number" name="m" min="0" max="59" inputmode="numeric" value="25"> min</label>
+          <label><input type="number" name="s" min="0" max="59" inputmode="numeric" value="0"> sec</label>
+          <button type="submit" class="btn">Set</button>
+        </form>
+      </div>
+      <div id="running">
+        <div class="bar"><div id="fill"></div></div>
+        <p id="note"></p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn main" id="toggle" title="Start or pause (Space)">Start</button>
+      <button type="button" class="btn" id="extend" hidden>5 more minutes</button>
+      <button type="button" class="btn" id="reset" hidden>Reset</button>
+    </div>
+  </main>
+
+  <nav class="dock chrome" aria-label="Settings">
+    <button type="button" class="btn" data-panel="scenes" aria-expanded="false" aria-controls="scenes"><span class="kind">Scene</span> <span class="value" id="scene-now"></span></button>
+    <button type="button" class="btn" data-panel="sounds" aria-expanded="false" aria-controls="sounds"><span class="kind">Sounds</span> <span class="value" id="sounds-now"></span></button>
+    <button type="button" class="btn" data-panel="music" aria-expanded="false" aria-controls="music"><span class="kind">Music</span> <span class="value" id="music-now"></span></button>
+  </nav>
+
+  <section class="panel" id="scenes" aria-labelledby="scenes-title" hidden>
+    <div class="head"><h2 id="scenes-title" tabindex="-1">Scene</h2><button type="button" class="btn icon close" aria-label="Close scenes"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h1v1h1v1h1v1h2V3h1V2h1V1h1v1h1v1h-1v1H9v1H8v2h1v1h1v1h1v1h-1v1H9v-1H8V9H7V8H5v1H4v1H3v1H2v-1H1V9h1V8h1V7h1V5H3V4H2V3H1V2h1z"/></svg></button></div>
+    <div class="grid" id="scene-list" role="group" aria-label="Scenes"></div>
+    <label class="check"><input type="checkbox" id="match"> Change sounds with the scene</label>
+    <label class="check"><input type="checkbox" id="moving"> Animate the background</label>
+  </section>
+
+  <section class="panel" id="sounds" aria-labelledby="sounds-title" hidden>
+    <div class="head"><h2 id="sounds-title" tabindex="-1">Sounds</h2><button type="button" class="btn icon close" aria-label="Close sounds"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h1v1h1v1h1v1h2V3h1V2h1V1h1v1h1v1h-1v1H9v1H8v2h1v1h1v1h1v1h-1v1H9v-1H8V9H7V8H5v1H4v1H3v1H2v-1H1V9h1V8h1V7h1V5H3V4H2V3H1V2h1z"/></svg></button></div>
+    <label class="master"><span>Volume</span><input type="range" id="volume" min="0" max="100"></label>
+    <div id="sound-list"></div>
+    <p class="hint" id="beat-note" hidden>The lofi beat is off while your own music is loaded.</p>
+    <label class="check"><input type="checkbox" id="chime"> Ring a bell when time is up</label>
+    <label class="check"><input type="checkbox" id="notify"> Send a notification when time is up</label>
+    <p class="message" id="notify-message" role="status"></p>
+  </section>
+
+  <section class="panel" id="music" aria-labelledby="music-title" hidden>
+    <div class="head"><h2 id="music-title" tabindex="-1">Music</h2><button type="button" class="btn small" id="music-expand">Change</button><button type="button" class="btn icon close" aria-label="Close music"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h1v1h1v1h1v1h2V3h1V2h1V1h1v1h1v1h-1v1H9v1H8v2h1v1h1v1h1v1h-1v1H9v-1H8V9H7V8H5v1H4v1H3v1H2v-1H1V9h1V8h1V7h1V5H3V4H2V3H1V2h1z"/></svg></button></div>
+    <div class="choose">
+      <div class="services" id="services" role="group" aria-label="Music service"></div>
+      <form id="link-form" novalidate>
+        <label for="link" id="link-label"></label>
+        <div class="row"><input type="url" id="link" autocomplete="off" spellcheck="false"><button type="submit" class="btn">Load</button></div>
+      </form>
+      <p class="hint" id="hint"></p>
+      <div class="row wrap"><button type="button" class="btn small" id="starter"></button><a class="btn small" id="sign-in" target="_blank" rel="noopener noreferrer"></a></div>
+    </div>
+    <p class="message" id="music-message" role="status"></p>
+    <div id="player"></div>
+    <div class="choose">
+      <label class="check" id="sync-row"><input type="checkbox" id="sync"> Play and pause with the timer</label>
+      <button type="button" class="btn small" id="music-remove" hidden>Remove player</button>
+    </div>
+  </section>
+
+  <p id="announce" class="sr" role="status"></p>
+  <noscript><p class="noscript">Thai-Mer needs JavaScript to run.</p></noscript>
+</body>
+</html>

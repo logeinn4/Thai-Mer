@@ -1,0 +1,114 @@
+// One small wrapper per service, all with the same shape:
+// { canControl, play(), pause(), destroy() }
+const LOAD_TIMEOUT = 15000;
+const scripts = new Map();
+
+/** Loads a service's player script once; a failed load can be tried again. */
+function loadApi(src, callbackName) {
+  if (!scripts.has(src)) {
+    const promise = new Promise((resolve, reject) => {
+      const tag = document.createElement('script');
+      const fail = () => {
+        clearTimeout(timer);
+        scripts.delete(src);
+        tag.remove();
+        reject(new Error('The player didn’t load. Check your connection or ad blocker, then try again.'));
+      };
+      const timer = setTimeout(fail, LOAD_TIMEOUT);
+      window[callbackName] = (api) => {
+        clearTimeout(timer);
+        resolve(api);
+      };
+      tag.src = src;
+      tag.async = true;
+      tag.onerror = fail;
+      document.head.append(tag);
+    });
+    scripts.set(src, promise);
+  }
+  return scripts.get(src);
+}
+
+function mountPoint(slot) {
+  const el = document.createElement('div');
+  slot.replaceChildren(el);
+  return el;
+}
+
+async function spotify(slot, item, { isCurrent }) {
+  const api = await loadApi('https://open.spotify.com/embed/iframe-api/v1', 'onSpotifyIframeApiReady');
+  if (!isCurrent()) throw new Error('Replaced by a newer link.');
+  const uri = `spotify:${item.type}:${item.id}`;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Spotify took too long to answer. Try again.')), LOAD_TIMEOUT);
+    api.createController(mountPoint(slot), { uri, width: '100%', height: 152 }, (controller) => {
+      let begun = false;
+      controller.addListener('playback_update', (e) => {
+        if (!e.data.isPaused) begun = true;
+      });
+      controller.addListener('ready', () => {
+        clearTimeout(timer);
+        resolve({
+          canControl: true,
+          play: () => (begun ? controller.resume() : controller.play()),
+          pause: () => controller.pause(),
+          destroy: () => controller.destroy(),
+        });
+      });
+    });
+  });
+}
+
+const BLOCKED = 'YouTube won’t play this one here. It may be blocked on other sites or no longer available.';
+const YOUTUBE_ERRORS = {
+  2: 'YouTube doesn’t recognise that link.',
+  5: 'YouTube couldn’t play that here.',
+  100: 'That video is private or has been removed.',
+  101: BLOCKED,
+  150: BLOCKED,
+  153: 'YouTube couldn’t identify this site. Open it from a web address, not as a file.',
+};
+
+async function youtube(slot, item, { isCurrent, onError }) {
+  await loadApi('https://www.youtube.com/iframe_api', 'onYouTubeIframeAPIReady');
+  if (!isCurrent()) throw new Error('Replaced by a newer link.');
+  const { YT } = window;
+  const list = item.type === 'playlist' ? item.id : item.list;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('YouTube took too long to answer. Try again.')), LOAD_TIMEOUT);
+    const player = new YT.Player(mountPoint(slot), {
+      width: '100%',
+      height: 200,
+      ...(item.type === 'video' && { videoId: item.id }),
+      playerVars: { playsinline: 1, rel: 0, origin: location.origin, ...(list && { listType: 'playlist', list }) },
+      events: {
+        onReady: () => {
+          clearTimeout(timer);
+          resolve({
+            canControl: true,
+            play: () => player.playVideo(),
+            pause: () => player.pauseVideo(),
+            destroy: () => player.destroy(),
+          });
+        },
+        onError: (e) => onError(YOUTUBE_ERRORS[e.data] ?? 'YouTube couldn’t play that. Try another link.'),
+      },
+    });
+  });
+}
+
+async function anghami(slot, item) {
+  const frame = document.createElement('iframe');
+  frame.src = `https://widget.anghami.com/${item.type}/${item.id}?theme=fulldark&layout=wide`;
+  frame.title = 'Anghami player';
+  frame.allow = 'autoplay; encrypted-media';
+  frame.height = item.type === 'song' ? 152 : 300;
+  slot.replaceChildren(frame);
+  // Anghami's widget can't be controlled from outside, so removing it is the
+  // only way to stop it.
+  return { canControl: false, play() {}, pause() {}, destroy: () => frame.remove() };
+}
+
+const makers = { spotify, youtube, anghami };
+
+export const createPlayer = (slot, item, events) => makers[item.service](slot, item, events);
