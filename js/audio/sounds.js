@@ -162,6 +162,41 @@ export const SOUNDS = [
     }),
   },
   {
+    id: 'birds',
+    name: 'Birdsong',
+    make: build((r, ctx) => {
+      const song = eventLoop(ctx, 19, (add) => {
+        for (const [f, every, amp] of [[2600, 2.7, 0.2], [3500, 4.3, 0.13], [1900, 6.1, 0.12]]) {
+          for (let at = rand(0, 1.5); at < 18; at += every * rand(0.7, 1.35)) {
+            const notes = 2 + Math.floor(rand(0, 5)), bend = rand(-0.25, 0.35), pitch = f * rand(0.9, 1.12);
+            for (let n = 0; n < notes; n++) {
+              const len = rand(0.06, 0.13), p = pitch * rand(0.92, 1.1);
+              add(at + n * 0.15, len, (t) =>
+                Math.sin(6.283 * p * t * (1 + (bend * t) / len / 2)) * amp * Math.sin((Math.PI * t) / len) ** 2);
+            }
+          }
+        }
+      });
+      r.loop(song, 0.85);
+      r.loop(noiseLoop(ctx, 6, pink), 0.045, ['bandpass', 700, 0.5]);
+    }),
+  },
+  {
+    id: 'stream',
+    name: 'Little stream',
+    make: build((r, ctx) => {
+      const flow = r.loop(noiseLoop(ctx, 7, pink), 0.42, ['bandpass', 1300, 0.6]);
+      r.lfo(flow.filters[0].frequency, 0.17, 260);
+      const plops = eventLoop(ctx, 12, (add) => {
+        for (let i = 0; i < 210; i++) {
+          const f = rand(380, 1300), amp = rand(0.03, 0.13), len = rand(0.03, 0.08);
+          add(rand(0, 12), len, (t) => Math.sin(6.283 * f * t * (1 + t * 7)) * amp * Math.sin((Math.PI * t) / len));
+        }
+      });
+      r.loop(plops, 0.9);
+    }),
+  },
+  {
     id: 'crickets',
     name: 'Night crickets',
     make: build((r, ctx) => {

@@ -69,7 +69,7 @@ h1 { font: 600 24px/1 var(--display); text-shadow: 2px 2px var(--ink); }
 #custom label { display: flex; align-items: center; gap: 6px; }
 #custom input { width: 58px; }
 #custom .btn { --edge: var(--ink-3); background: var(--ink-3); }
-input[type='number'], input[type='url'] { height: 42px; padding: 0 10px; border: 2px solid #5e7883; border-radius: 0; background: var(--ink-2); }
+input[type='number'], input[type='url'], input[type='text'] { height: 42px; padding: 0 10px; border: 2px solid #5e7883; border-radius: 0; background: var(--ink-2); }
 input[type='number'] { text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; }
 input[type='number']::-webkit-inner-spin-button { display: none; }
 #running { display: grid; justify-items: center; gap: 10px; visibility: hidden; }
@@ -128,11 +128,18 @@ input[type='range']::-moz-range-thumb { width: 14px; height: 22px; border: 0; bo
 
 .services { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
 .services .btn { flex: 1; padding: 0 10px; }
-#link-form label { display: block; margin-bottom: 4px; }
+#link-form label, #save-form label { display: block; margin-bottom: 4px; }
 .row { display: flex; align-items: center; gap: 6px; }
 .row.wrap { flex-wrap: wrap; }
-#link { flex: 1; min-width: 0; }
-#link::placeholder { color: #a3b3b4; }
+#link, #save-name { flex: 1; min-width: 0; }
+.account { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin-bottom: 8px; }
+.account p { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+#lists { display: grid; gap: 2px; max-height: 232px; margin: 0 0 12px; padding: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #5e7883 transparent; list-style: none; }
+#lists li { display: flex; min-width: 0; }
+.pick { flex: 1; min-width: 0; justify-content: space-between; }
+.pick span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.pick .count { opacity: .75; font-variant-numeric: tabular-nums; }
+#link::placeholder, #save-name::placeholder { color: #a3b3b4; }
 .hint { margin: 8px 0; color: var(--soft); font-weight: 400; text-wrap: pretty; }
 #player:not(:empty) { margin: 10px 0; }
 #player iframe { display: block; width: 100%; border: 0; color-scheme: light; } /* "light" lets rounded corners stay see-through */

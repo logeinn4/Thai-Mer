@@ -14,6 +14,11 @@ const types = {
 };
 
 createServer(async (req, res) => {
+  // Spotify only accepts sign-ins from 127.0.0.1, so keep everyone on that address.
+  if (/^localhost(:|$)/i.test(req.headers.host ?? '')) {
+    res.writeHead(302, { Location: `http://127.0.0.1:${port}${req.url}` }).end();
+    return;
+  }
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = resolve(join(root, path.endsWith('/') ? `${path}index.html` : path));
@@ -31,4 +36,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
   }
-}).listen(port, '127.0.0.1', () => console.log(`Thai-Mer is running at http://localhost:${port}`));
+}).listen(port, '127.0.0.1', () => console.log(`Thai-Mer is running at http://127.0.0.1:${port}`));

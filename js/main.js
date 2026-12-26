@@ -1,21 +1,15 @@
 import { SOUNDS } from './audio/sounds.js';
 import { SoundEngine } from './audio/engine.js';
 import { drawTime } from './digits.js';
-import { SERVICES, parseMusicLink } from './music/links.js';
-import { createPlayer } from './music/players.js';
+import { $, make } from './dom.js';
+import { SERVICES } from './music/links.js';
+import { cleanSaved, createMusic } from './music/panel.js';
 import { SCENES, Stage, thumbnail } from './scenes/index.js';
 import { load, save } from './store.js';
 import { MAX_SECONDS, Timer, formatTime } from './timer.js';
 
-const $ = (id) => document.getElementById(id);
 const body = document.body;
 const TITLE = document.title;
-
-function make(tag, props = {}, ...children) {
-  const el = Object.assign(document.createElement(tag), props);
-  el.append(...children);
-  return el;
-}
 
 /* ---------- Settings, with anything odd in storage ignored ---------- */
 
@@ -37,6 +31,7 @@ const settings = {
   sync: flag(saved.sync, true),
   service: Object.hasOwn(SERVICES, saved.service ?? '') ? saved.service : 'spotify',
   link: typeof saved.link === 'string' ? saved.link : '',
+  saved: cleanSaved(saved.saved),
 };
 const sceneNow = () => SCENES.find((s) => s.id === settings.scene);
 settings.mix = mixFor(sceneNow().sounds);
@@ -238,7 +233,7 @@ function buildScenes() {
 /* ---------- Sounds ---------- */
 
 // Two songs at once is just noise, so the built-in beat steps aside for a player.
-const muted = (id) => id === 'lofi' && (music.loading || music.service !== null);
+const muted = (id) => id === 'lofi' && music.busy;
 const isOn = (id) => settings.mix[id].on && !muted(id);
 const applyMix = () =>
   engine.setMix(Object.fromEntries(SOUNDS.map(({ id }) => [id, { on: isOn(id), vol: settings.mix[id].vol }])));
@@ -295,122 +290,15 @@ $('volume').oninput = (e) => {
 
 /* ---------- Music ---------- */
 
-const music = {
-  player: null,
-  service: null,
-  loading: false,
-  request: 0,
-
-  async load(link) {
-    const item = parseMusicLink(link);
-    if (item.service && item.service !== settings.service) chooseService(item.service);
-    if (!item.ok) {
-      say(item.error);
-      $('link').setAttribute('aria-invalid', 'true');
-      return;
-    }
-    $('link').removeAttribute('aria-invalid');
-    $('link').value = link.trim();
-    this.loading = true;
-    this.remove();
-    const request = this.request;
-    const current = () => request === this.request;
-    say(`Loading ${SERVICES[item.service].name}…`);
-    try {
-      const player = await createPlayer($('player'), item, {
-        isCurrent: current,
-        onError: (text) => current() && say(text),
-      });
-      if (!current()) return player.destroy();
-      this.loading = false;
-      this.player = player;
-      this.service = item.service;
-      this.link = link.trim();
-      settings.link = this.link;
-      remember();
-      say('');
-      paintMusic();
-      if (timer.state === 'running') this.play();
-    } catch (error) {
-      if (!current()) return;
-      this.loading = false;
-      $('player').replaceChildren();
-      paintMusic();
-      say(error.message);
-    }
+const music = createMusic({
+  settings,
+  remember,
+  isRunning: () => timer.state === 'running',
+  onChange: () => {
+    applyMix();
+    paintSounds();
   },
-
-  play() {
-    if (settings.sync) this.player?.play();
-  },
-  pause() {
-    if (settings.sync) this.player?.pause();
-  },
-  end() {
-    if (!settings.sync || !this.player) return;
-    this.player.pause();
-    if (!this.player.canControl) {
-      // Reloading the Anghami player is the only way to silence it.
-      this.load(this.link);
-    }
-  },
-  remove() {
-    this.request += 1;
-    this.player?.destroy();
-    this.player = null;
-    this.service = null;
-    $('player').replaceChildren();
-    paintMusic();
-  },
-};
-
-const say = (text) => ($('music-message').textContent = text);
-
-function paintMusic() {
-  $('music-now').textContent = music.service ? SERVICES[music.service].name : 'Connect';
-  $('music-remove').hidden = !music.service;
-  applyMix();
-  paintSounds();
-}
-
-function chooseService(key) {
-  const service = SERVICES[key];
-  settings.service = key;
-  for (const b of $('services').children) b.setAttribute('aria-pressed', String(b.dataset.id === key));
-  $('link-label').textContent = `Paste a ${service.name} link`.replace('a Anghami', 'an Anghami');
-  $('link').placeholder = service.placeholder;
-  $('hint').textContent = service.hint;
-  $('starter').textContent = `Try the ${service.starter.label}`;
-  $('sign-in').textContent = `Open ${service.name}`;
-  $('sign-in').href = service.signIn;
-}
-
-$('services').append(...Object.entries(SERVICES).map(([key, { name }]) => {
-  const b = make('button', {
-    type: 'button', className: 'btn small', textContent: name,
-    onclick: () => {
-      chooseService(key);
-      $('link').value = '';
-      $('link').removeAttribute('aria-invalid');
-      say('');
-      remember();
-    },
-  });
-  b.dataset.id = key;
-  return b;
-}));
-$('link-form').onsubmit = (e) => {
-  e.preventDefault();
-  music.load($('link').value);
-};
-$('starter').onclick = () => music.load(SERVICES[settings.service].starter.url);
-$('music-remove').onclick = () => {
-  music.remove();
-  settings.link = '';
-  $('link').value = '';
-  remember();
-  $('link').focus();
-};
+});
 $('music-expand').onclick = () => openPanel('music');
 
 /* ---------- Panels ---------- */
@@ -423,7 +311,7 @@ function openPanel(name) {
   for (const id of PANELS) {
     const isOpen = id === name;
     // A loaded player stays on screen, folded down, so the music keeps going.
-    const mini = id === 'music' && !isOpen && music.player !== null;
+    const mini = id === 'music' && !isOpen && music.service !== null;
     $(id).classList.toggle('mini', mini);
     $(id).hidden = !isOpen && !mini;
     document.querySelector(`[data-panel='${id}']`).setAttribute('aria-expanded', String(isOpen));
@@ -500,10 +388,8 @@ for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) addEven
 
 /* ---------- Go ---------- */
 
-chooseService(settings.service);
-paintMusic();
 paintState();
 stage.show(sceneNow());
 buildScenes();
 wake();
-if (settings.link) music.load(settings.link).then(() => openNow === null && openPanel(null));
+music.start()?.then(() => openNow === null && openPanel(null));

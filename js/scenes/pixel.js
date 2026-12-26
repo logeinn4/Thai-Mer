@@ -157,10 +157,14 @@ export function mirror(c, source, y, height, t, { ripple = 1.6, alpha = 0.45, sq
 
 const FONT = {
   O: ['111', '101', '101', '101', '111'], P: ['111', '101', '111', '100', '100'],
-  E: ['111', '100', '110', '100', '111'], N: ['101', '111', '111', '111', '101'],
+  E: ['111', '100', '110', '100', '111'], N: ['1001', '1101', '1011', '1001', '1001'],
+  A: ['111', '101', '111', '101', '101'], D: ['110', '101', '101', '101', '110'],
 };
 export function letters(c, text, x, y, color, size = 1) {
-  [...text].forEach((ch, i) => FONT[ch].forEach((row, j) => [...row].forEach((on, k) => {
-    if (on === '1') rect(c, x + (i * 4 + k) * size, y + j * size, size, size, color);
-  })));
+  for (const ch of text) {
+    FONT[ch].forEach((row, j) => [...row].forEach((on, k) => {
+      if (on === '1') rect(c, x + k * size, y + j * size, size, size, color);
+    }));
+    x += (FONT[ch][0].length + 1) * size;
+  }
 }

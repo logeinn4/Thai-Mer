@@ -89,7 +89,7 @@ function wires(c, w, road) {
 }
 
 function sign(c, x, y, on) {
-  rect(c, x, y, 37, 17, '#161e22');
+  rect(c, x, y, 38, 17, '#161e22');
   if (on) glow(c, x + 18, y + 8, 30, '90,220,200', 0.05);
   letters(c, 'OPEN', x + 3, y + 4, on ? '#86f0dc' : '#2f5c58', 2);
 }

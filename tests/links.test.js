@@ -43,6 +43,10 @@ test('a song opened from a radio mix still plays the song', () => {
   assert.equal(r.list, undefined);
 });
 
+test('liked videos are marked as needing an account', () => {
+  assert.equal(parseMusicLink('https://music.youtube.com/playlist?list=LL').personal, true);
+});
+
 test('every starter link is valid', () => {
   for (const [key, s] of Object.entries(SERVICES)) {
     assert.equal(parseMusicLink(s.starter.url).service, key);

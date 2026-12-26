@@ -73,25 +73,47 @@ async function youtube(slot, item, { isCurrent, onError }) {
   await loadApi('https://www.youtube.com/iframe_api', 'onYouTubeIframeAPIReady');
   if (!isCurrent()) throw new Error('Replaced by a newer link.');
   const { YT } = window;
-  const list = item.type === 'playlist' ? item.id : item.list;
+  const [first, ...rest] = item.videos ?? [];
+  const list = first ? null : item.type === 'playlist' ? item.id : item.list;
+  const videoId = first ?? (item.type === 'video' ? item.id : null);
+  let playing = false;
+  let stuck = false; // The current song can't play, so the next play should skip it
+  let skips = 0;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('YouTube took too long to answer. Try again.')), LOAD_TIMEOUT);
     const player = new YT.Player(mountPoint(slot), {
       width: '100%',
       height: 200,
-      ...(item.type === 'video' && { videoId: item.id }),
-      playerVars: { playsinline: 1, rel: 0, origin: location.origin, ...(list && { listType: 'playlist', list }) },
+      ...(videoId && { videoId }),
+      playerVars: { playsinline: 1, rel: 0, origin: location.origin, ...(list && { listType: 'playlist', list }), ...(rest.length && { playlist: rest.join(',') }) },
       events: {
         onReady: () => {
           clearTimeout(timer);
           resolve({
             canControl: true,
-            play: () => player.playVideo(),
-            pause: () => player.pauseVideo(),
+            play: () => {
+              playing = true;
+              if (stuck) player.nextVideo();
+              else player.playVideo();
+              stuck = false;
+            },
+            pause: () => {
+              playing = false;
+              player.pauseVideo();
+            },
             destroy: () => player.destroy(),
           });
         },
-        onError: (e) => onError(YOUTUBE_ERRORS[e.data] ?? 'YouTube couldn’t play that. Try another link.'),
+        onError: (e) => {
+          // One blocked song shouldn't stop a whole playlist.
+          if (skips < rest.length) {
+            skips += 1;
+            if (playing) player.nextVideo();
+            else stuck = true;
+            return;
+          }
+          onError(YOUTUBE_ERRORS[e.data] ?? 'YouTube couldn’t play that. Try another link.');
+        },
       },
     });
   });
