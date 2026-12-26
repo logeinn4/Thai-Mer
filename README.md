@@ -29,16 +29,14 @@ Paste a link and that service's official player loads. This works without any se
 | Service | Starts and pauses with the timer | Good to know |
 | --- | --- | --- |
 | Spotify | Yes | Full songs need you to be signed in to Spotify in the same browser. Otherwise it plays previews. |
-| YouTube Music | Yes | Some labels block playing outside YouTube. Private playlists need a connected account. Personal mixes don't work. |
+| YouTube Music | Yes | Some labels block playing outside YouTube. Only public or unlisted links play, with no sign-in. Private playlists and personal mixes don't work. |
 | Anghami | No, press play yourself | Playlists open in Anghami's own window, using your sign-in there. The window closes when time is up, but doesn't stop when you pause. |
 
-## Connect accounts
+## Connect Spotify
 
-Connecting shows your own playlists in the Music panel. The site only asks to read playlists. Sign-in happens on Spotify's or Google's own page, and the resulting token stays in your browser.
+Connecting shows your own playlists in the Music panel. The site only asks to read playlists. Sign-in happens on Spotify's own page, and the resulting token stays in your browser.
 
-Spotify and Google each need a free app ID first. App IDs are public, so they are safe to commit. Never put a client *secret* in this project; it doesn't use one.
-
-### Spotify
+It needs a free app ID, which is public and safe to commit. Never put a client *secret* in this project; it doesn't use one.
 
 1. Sign in at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and create an app. Tick **Web API**.
 2. Add this redirect URI: `http://127.0.0.1:5173/callback.html`
@@ -46,15 +44,6 @@ Spotify and Google each need a free app ID first. App IDs are public, so they ar
 4. To let someone else connect, add them under **User Management**.
 
 New Spotify apps are on the Personal tier: the owner needs Spotify Premium, and only the owner and up to five people they add can connect. Opening it to everyone needs a registered business and Spotify's approval.
-
-### YouTube Music
-
-1. In [Google Cloud Console](https://console.cloud.google.com), create a project and turn on **YouTube Data API v3**.
-2. Set up the OAuth consent screen, and add yourself as a test user.
-3. Create an **OAuth client ID** of type **Web application** with this redirect URI: `http://127.0.0.1:5173/callback.html`
-4. Copy the client ID into `googleClientId` in `js/config.js`.
-
-Google sign-ins last one hour, then you connect again. Music that is already loaded keeps playing. Until Google verifies the app, only test users can connect, and they see an "unverified app" warning.
 
 ### Anghami
 
@@ -64,9 +53,9 @@ Playlists open on Anghami's own site in a separate window, because Anghami's emb
 
 ### After you put the site online
 
-Add the online address too, such as `https://logeinn4.github.io/Thai-Mer/callback.html`, as a redirect URI in both places.
+Add the online address too, such as `https://logeinn4.github.io/Thai-Mer/callback.html`, as a redirect URI.
 
-To remove access completely, use [Spotify's app list](https://www.spotify.com/account/apps/) or [Google's](https://myaccount.google.com/connections).
+To remove access completely, use [Spotify's app list](https://www.spotify.com/account/apps/).
 
 ## Put it online
 

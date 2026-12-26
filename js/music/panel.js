@@ -39,8 +39,6 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
     const isCurrent = () => mine === request;
     say(`Loading ${SERVICES[item.service].name}…`);
     try {
-      if (item.service === 'youtube' && item.type === 'playlist') item.videos = await readOwnPlaylist(item);
-      if (!isCurrent()) return;
       const made = await createPlayer($('player'), item, { isCurrent, onError: (text, refused) => isCurrent() && (refused && useWindow(), say(text)) });
       if (!isCurrent()) return made.destroy();
       player = made;
@@ -69,23 +67,6 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
     settings.saved = settings.saved.map((s) => (s.link === link ? { ...s, here: false } : s));
     settings.link = '';
     remember();
-  }
-
-  /** With an account connected, private playlists can be read and played too. */
-  async function readOwnPlaylist({ id, personal }) {
-    const account = ACCOUNTS.youtube;
-    if (!account.session) {
-      if (personal) throw new AccountError('Connect your YouTube account to play Liked videos.');
-      return undefined;
-    }
-    try {
-      const videos = await account.videos(id);
-      if (videos.length) return videos;
-      if (personal) throw new AccountError('You have no liked videos yet.');
-    } catch (error) {
-      if (personal) throw error; // Other lists may be public, so the player gets a try.
-    }
-    return undefined;
   }
 
   const play = () => settings.sync && player?.play();
@@ -158,6 +139,11 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
     const turn = ++look;
     const key = settings.service;
     const account = ACCOUNTS[key];
+    if (key === 'youtube') {
+      paintAccount('Paste a link to any public song, video or playlist. You don’t need to sign in.');
+      paintLists([]);
+      return;
+    }
     if (!account) {
       paintAccount('Anghami doesn’t let other sites sign you in yet. Your playlists open in Anghami’s own window, where you’re already signed in.');
       paintLists(settings.saved, forget);
@@ -198,7 +184,7 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
       return showAccount();
     }
     if (!account.ready) {
-      say(`Sign-in isn’t switched on yet. It needs a free ${account.name === 'YouTube' ? 'Google' : 'Spotify'} app ID in js/config.js. The README has the steps.`);
+      say(`Sign-in isn’t switched on yet. It needs a free ${account.name} app ID in js/config.js. The README has the steps.`);
       return undefined;
     }
     say(`Finish signing in to ${account.name} in the window that opened.`);
@@ -232,7 +218,7 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
     const { name, placeholder, hint, starter, signIn } = SERVICES[key];
     settings.service = key;
     for (const b of $('services').children) b.setAttribute('aria-pressed', String(b.dataset.id === key));
-    $('link-label').textContent = `Or paste ${name === 'Anghami' ? 'an' : 'a'} ${name} link`;
+    $('link-label').textContent = `${key === 'youtube' ? 'Paste' : 'Or paste'} ${name === 'Anghami' ? 'an' : 'a'} ${name} link`;
     $('link').placeholder = placeholder;
     $('hint').textContent = hint;
     $('starter').textContent = `Try the ${starter.label}`;

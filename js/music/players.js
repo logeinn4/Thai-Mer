@@ -73,9 +73,8 @@ async function youtube(slot, item, { isCurrent, onError }) {
   await loadApi('https://www.youtube.com/iframe_api', 'onYouTubeIframeAPIReady');
   if (!isCurrent()) throw new Error('Replaced by a newer link.');
   const { YT } = window;
-  const [first, ...rest] = item.videos ?? [];
-  const list = first ? null : item.type === 'playlist' ? item.id : item.list;
-  const videoId = first ?? (item.type === 'video' ? item.id : null);
+  const list = item.type === 'playlist' ? item.id : item.list;
+  const videoId = item.type === 'video' ? item.id : null;
   let playing = false;
   let stuck = false; // The current song can't play, so the next play should skip it
   let skips = 0;
@@ -85,7 +84,7 @@ async function youtube(slot, item, { isCurrent, onError }) {
       width: '100%',
       height: 200,
       ...(videoId && { videoId }),
-      playerVars: { playsinline: 1, rel: 0, origin: location.origin, ...(list && { listType: 'playlist', list }), ...(rest.length && { playlist: rest.join(',') }) },
+      playerVars: { playsinline: 1, rel: 0, origin: location.origin, ...(list && { listType: 'playlist', list }) },
       events: {
         onReady: () => {
           clearTimeout(timer);
@@ -106,7 +105,7 @@ async function youtube(slot, item, { isCurrent, onError }) {
         },
         onError: (e) => {
           // One blocked song shouldn't stop a whole playlist.
-          if (skips < rest.length) {
+          if (list && skips < (player.getPlaylist()?.length ?? 0) - 1) {
             skips += 1;
             if (playing) player.nextVideo();
             else stuck = true;

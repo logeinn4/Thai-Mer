@@ -8,7 +8,7 @@ globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v
 globalThis.document = { baseURI: 'http://127.0.0.1:5173/?x=1#y' };
 globalThis.window = { open: () => null };
 const { ACCOUNTS } = await import('../js/music/accounts.js');
-const { spotify, youtube } = ACCOUNTS;
+const { spotify } = ACCOUNTS;
 const saved = () => JSON.parse(store.get('thai-mer-accounts') ?? '{}');
 
 const back = new BroadcastChannel('thai-mer-sign-in');
@@ -21,7 +21,6 @@ beforeEach(() => {
   calls = [];
   replies = [];
   CONFIG.spotifyClientId = 'sp-id';
-  CONFIG.googleClientId = 'goog-id';
 });
 globalThis.fetch = async (url, options = {}) => {
   const call = { url: String(url), auth: options.headers?.Authorization, body: options.body };
@@ -45,7 +44,7 @@ const reply = (message) => setTimeout(() => back.postMessage(message), 5);
 const session = (id, more) => store.set('thai-mer-accounts', JSON.stringify({ [id]: { who: 'Mina', access: 'old', until: Date.now() + 1e6, ...more } }));
 
 test('Spotify sign-in uses PKCE and reads the account name', async () => {
-  const seen = popup((q) => reply({ search: `?code=abc&state=${encodeURIComponent(q.get('state'))}`, hash: '' }));
+  const seen = popup((q) => reply({ search: `?code=abc&state=${encodeURIComponent(q.get('state'))}` }));
   replies = [
     ['api/token', () => ({ access_token: 'A1', refresh_token: 'R1', expires_in: 3600 })],
     ['v1/me', () => ({ display_name: 'Mina' })],
@@ -67,8 +66,8 @@ test('Spotify sign-in uses PKCE and reads the account name', async () => {
 
 test('an answer with the wrong state is ignored', async () => {
   popup((q) => {
-    reply({ search: '?code=evil&state=nope', hash: '' });
-    setTimeout(() => reply({ search: `?error=access_denied&state=${encodeURIComponent(q.get('state'))}`, hash: '' }), 20);
+    reply({ search: '?code=evil&state=nope' });
+    setTimeout(() => reply({ search: `?error=access_denied&state=${encodeURIComponent(q.get('state'))}` }), 20);
   });
   await assert.rejects(spotify.connect(), /cancelled/);
   assert.equal(calls.length, 0);
@@ -80,7 +79,7 @@ test('a blocked window says how to fix it', async () => {
 });
 
 test('an account the app may not use is signed out again with a reason', async () => {
-  popup((q) => reply({ search: `?code=abc&state=${encodeURIComponent(q.get('state'))}`, hash: '' }));
+  popup((q) => reply({ search: `?code=abc&state=${encodeURIComponent(q.get('state'))}` }));
   replies = [['api/token', () => ({ access_token: 'A', refresh_token: 'R', expires_in: 3600 })], ['v1/me', () => ({ status: 403 })]];
   await assert.rejects(spotify.connect(), /user list/);
   assert.equal(spotify.session, null);
@@ -113,32 +112,4 @@ test('Spotify playlists are paged, and empty entries skipped', async () => {
   ];
   const lists = await spotify.playlists();
   assert.deepEqual(lists.map((l) => [l.name, l.count]), [['One', 3], ['Untitled', 9]]);
-});
-
-test('Google sign-in needs the YouTube permission to be ticked', async () => {
-  const answer = (scope) => (q) =>
-    reply({ search: '', hash: `#${new URLSearchParams({ access_token: 'G1', expires_in: 3599, scope, state: q.get('state') })}` });
-  popup(answer('openid'));
-  await assert.rejects(youtube.connect(), /tick that box/);
-  popup(answer('openid https://www.googleapis.com/auth/youtube.readonly'));
-  replies = [['channels', () => ({ items: [{ snippet: { title: 'Mina M' } }] })]];
-  await youtube.connect();
-  assert.equal(saved().youtube.who, 'Mina M');
-});
-
-test('YouTube playlists and videos follow page tokens', async () => {
-  session('youtube');
-  replies = [
-    ['pageToken=p2', () => ({ items: [{ contentDetails: { videoId: 'bbbbbbbbbbb' } }] })],
-    ['playlistItems', () => ({ items: [{ contentDetails: { videoId: 'aaaaaaaaaaa' } }, { contentDetails: {} }], nextPageToken: 'p2' })],
-    ['playlists', () => ({ items: [{ id: 'PL123', snippet: { title: 'Study' }, contentDetails: { itemCount: 2 } }] })],
-  ];
-  assert.deepEqual(await youtube.videos('PL123'), ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
-  assert.deepEqual((await youtube.playlists()).map((l) => l.name), ['Liked videos', 'Study']);
-});
-
-test('an expired YouTube sign-in asks to connect again without calling Google', async () => {
-  session('youtube', { until: 0 });
-  await assert.rejects(youtube.playlists(), (e) => e.signedOut);
-  assert.equal(calls.length, 0);
 });

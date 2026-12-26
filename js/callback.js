@@ -2,7 +2,7 @@
 // A BroadcastChannel only reaches pages of this same site.
 {
   const channel = new BroadcastChannel('thai-mer-sign-in');
-  channel.postMessage({ search: location.search, hash: location.hash });
+  channel.postMessage({ search: location.search });
   history.replaceState(null, '', location.pathname); // Keep the code out of the address bar.
   setTimeout(() => window.close(), 150);
 }

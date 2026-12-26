@@ -43,8 +43,8 @@ test('a song opened from a radio mix still plays the song', () => {
   assert.equal(r.list, undefined);
 });
 
-test('liked videos are marked as needing an account', () => {
-  assert.equal(parseMusicLink('https://music.youtube.com/playlist?list=LL').personal, true);
+test('private lists such as liked videos are refused with a reason', () => {
+  assert.match(parseMusicLink('https://music.youtube.com/playlist?list=LL').error, /personal/);
 });
 
 test('every starter link is valid', () => {
