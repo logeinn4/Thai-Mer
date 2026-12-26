@@ -119,7 +119,21 @@ async function youtube(slot, item, { isCurrent, onError }) {
   });
 }
 
+// Anghami's embedded player never gets the listener's sign-in, so it can't read
+// private playlists. Anghami's own site can, in a window of its own.
+function anghamiWindow(slot, item) {
+  const popup = window.open('about:blank', '_blank', 'popup,width=1100,height=760');
+  if (!popup) throw new Error('Your browser blocked the Anghami window. Allow pop-ups for this site, then try again.');
+  // Leave popup.opener alone: a window cut off from this page can't be closed by it.
+  popup.location.href = `https://play.anghami.com/${item.type}/${item.id}`;
+  const note = document.createElement('p');
+  note.textContent = 'Playing in the Anghami window. Press play there.';
+  slot.replaceChildren(note);
+  return { canControl: false, play() {}, pause() {}, destroy: () => popup.close() };
+}
+
 async function anghami(slot, item) {
+  if (item.inWindow) return anghamiWindow(slot, item);
   const frame = document.createElement('iframe');
   frame.src = `https://widget.anghami.com/${item.type}/${item.id}?theme=fulldark&layout=wide`;
   frame.title = 'Anghami player';

@@ -12,20 +12,21 @@ export function cleanSaved(list) {
   if (!Array.isArray(list)) return [];
   return list
     .filter((s) => typeof s?.name === 'string' && parseMusicLink(s.link).service === 'anghami' && parseMusicLink(s.link).ok)
-    .map(({ name, link }) => ({ name: name.slice(0, 60), link }));
+    .map(({ name, link, inWindow }) => ({ name: name.slice(0, 60), link, inWindow: inWindow === true }));
 }
 
 export function createMusic({ settings, remember, isRunning, onChange }) {
   let player = null;
   let service = null; // The service that is playing, not the tab being looked at
   let link = '';
+  let inWindow = false; // Playing in Anghami's own window instead of the panel
   let loading = false;
   let request = 0;
 
   /* ---------- Player ---------- */
 
-  async function load(address) {
-    const item = parseMusicLink(address);
+  async function load(address, own = false) {
+    const item = { ...parseMusicLink(address), inWindow: own };
     if (item.service && item.service !== settings.service) chooseService(item.service);
     if (!item.ok) {
       say(item.error);
@@ -45,7 +46,9 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
       player = made;
       service = item.service;
       link = item.service === 'anghami' ? `https://play.anghami.com/${item.type}/${item.id}` : address.trim();
-      settings.link = link;
+      inWindow = own;
+      if (own) settings.saved = settings.saved.map((s) => (s.link === link ? { ...s, inWindow } : s));
+      settings.link = own ? '' : link; // Browsers block windows that open by themselves on the next visit.
       remember();
       say('');
       loading = false;
@@ -82,9 +85,9 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
 
   function end() {
     if (!settings.sync || !player) return;
-    player.pause();
-    // Reloading the Anghami player is the only way to silence it.
-    if (!player.canControl) load(link);
+    if (player.canControl) player.pause();
+    else if (inWindow) remove(); // Closes the window
+    else load(link); // Reloading the embedded Anghami player is the only way to silence it.
   }
 
   function remove(another = false) {
@@ -93,6 +96,7 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
     player = null;
     service = null;
     link = '';
+    inWindow = false;
     loading = another;
     $('player').replaceChildren();
     paint();
@@ -101,6 +105,7 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
   function paint() {
     $('music-now').textContent = service ? SERVICES[service].name : 'Connect';
     $('music-remove').hidden = !service;
+    $('own-window').hidden = service !== 'anghami' || inWindow;
     $('save-form').hidden = service !== 'anghami' || settings.saved.some((s) => s.link === link);
     for (const b of $('lists').querySelectorAll('[data-link]')) b.setAttribute('aria-pressed', String(b.dataset.link === link));
     onChange();
@@ -119,7 +124,7 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
 
   function paintLists(items, onForget) {
     $('lists').replaceChildren(...items.map((item) => {
-      const pick = make('button', { type: 'button', className: 'btn small pick', onclick: () => load(item.link) },
+      const pick = make('button', { type: 'button', className: 'btn small pick', onclick: () => load(item.link, item.inWindow) },
         make('span', { textContent: item.name }));
       if (Number.isFinite(item.count)) pick.append(make('span', { className: 'count', textContent: item.count }));
       pick.dataset.link = item.link;
@@ -144,7 +149,7 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
     const key = settings.service;
     const account = ACCOUNTS[key];
     if (!account) {
-      paintAccount('Anghami doesn’t let other sites sign you in yet. You can keep your playlists here instead.');
+      paintAccount('Anghami doesn’t let other sites sign you in yet. You can save your playlists here instead.');
       paintLists(settings.saved, forget);
       return;
     }
@@ -201,7 +206,7 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
     e.preventDefault();
     const name = $('save-name').value.trim();
     if (!name) return $('save-name').focus();
-    settings.saved = [...settings.saved, { name, link }];
+    settings.saved = [...settings.saved, { name, link, inWindow }];
     $('save-name').value = '';
     remember();
     return showAccount();
@@ -245,6 +250,7 @@ export function createMusic({ settings, remember, isRunning, onChange }) {
     load($('link').value);
   };
   $('starter').onclick = () => load(SERVICES[settings.service].starter.url);
+  $('open-window').onclick = () => load(link, true);
   $('music-remove').onclick = () => {
     remove();
     settings.link = '';

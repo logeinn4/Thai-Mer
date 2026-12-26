@@ -59,6 +59,8 @@ Google sign-ins last one hour, then you connect again. Music that is already loa
 
 Not possible yet. Anghami has [published how sign-in will work](https://docs.sdk.anghami.com/usage-auth), but its developer portal isn't open and its server doesn't accept requests from websites. Instead, load an Anghami link and save it with a name, and it stays in your list.
 
+Private playlists show an error in Anghami's embedded player, because it never receives your sign-in. Press **Open window** to play them on Anghami's own site instead. The timer can't pause that window, but closes it when time is up.
+
 ### After you put the site online
 
 Add the online address too, such as `https://YOUR-NAME.github.io/YOUR-REPO/callback.html`, as a redirect URI in both places.
