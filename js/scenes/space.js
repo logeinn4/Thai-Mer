@@ -1,8 +1,10 @@
 import { R, disc, glow, layer, line, rect, rng, sky, stars } from './pixel.js';
+import { playable, spot } from './play.js';
 
 export default {
   id: 'space',
   name: 'Moon camp',
+  tags: 'moon astronaut cat planet stars rocket night galaxy',
   accent: '#9fd8ea',
   sounds: { lofi: 0.5, brown: 0.4 },
   create(w, h) {
@@ -31,7 +33,19 @@ export default {
       flag(c, R(w * 0.5), R(horizon(w * 0.5)) + 10);
     });
     const twinkle = stars(w, h * 0.7, R(w / 6), 12);
-    return (c, t) => {
+    let lit = true;
+    const camp = [R(w * 0.25), R(horizon(w * 0.25)) + 20];
+    const spots = [
+      spot([w * 0.83, h * 0.3], Math.min(30, w * 0.085) * 1.6, Math.min(30, w * 0.085), (fx, t, x, y) => fx.sparks(x, y, '#f0c48a')),
+      spot([w * 0.77, horizon(w * 0.77) - 5], 38, 17, () => (lit = !lit)),
+      spot([w * 0.5 + 10, horizon(w * 0.5) - 8], 12, 18, (fx, t, x, y) => fx.sparks(x, y, '#9fd8ea')),
+      spot([camp[0], camp[1] - 16], 26, 30, (fx) => fx.say(camp[0] - 3, camp[1] - 48, 'HELLO')),
+      spot([camp[0] + 45, camp[1]], 12, 14, (fx) => fx.notes(camp[0] + 45, camp[1] - 12)),
+      spot((t) => [camp[0] + 64 + Math.sin(t * 0.4) * 7, camp[1] - 50 + Math.sin(t * 0.7) * 6], 20, 18, (fx, t, x, y) => { fx.say(x, y - 10, 'MEOW'); fx.hearts(x, y - 8); }),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < horizon(x)) fx.star(x, y); else fx.bits(x, y, ['#dbe0d2', '#aab4ae', '#8b9695']); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(back, 0, 0);
       twinkle(c, t);
       const shoot = t % 9;
@@ -39,13 +53,13 @@ export default {
       satellite(c, ((t * 5) % (w + 80)) - 40, h * 0.17 + Math.sin(t * 0.2) * 6, t);
       c.drawImage(moon, 0, 0);
       const bx = R(w * 0.77), by = R(horizon(w * 0.77)) + 9;
-      glow(c, bx - 10, by - 14, 40, '255,205,130', 0.05);
-      for (const [dx, k] of [[-25, 0], [-9, 2], [7, 4]]) rect(c, bx + dx, by - 17, 8, 7, Math.sin(t * 0.7 + k) > -0.8 ? '#ffd58a' : '#c9975a');
+      if (lit) glow(c, bx - 10, by - 14, 40, '255,205,130', 0.05);
+      for (const [dx, k] of [[-25, 0], [-9, 2], [7, 4]]) rect(c, bx + dx, by - 17, 8, 7, !lit ? '#3a4d5a' : Math.sin(t * 0.7 + k) > -0.8 ? '#ffd58a' : '#c9975a');
       if (t % 2 < 1) { glow(c, bx + 24, by - 52, 8, '255,110,90', 0.1); rect(c, bx + 23, by - 53, 3, 3, '#ff7a62'); }
       const ax = R(w * 0.25), ay = R(horizon(w * 0.25)) + 20;
       camper(c, ax, ay, t);
       spaceCat(c, ax + 62 + Math.sin(t * 0.4) * 7, ay - 50 + Math.sin(t * 0.7) * 6, ax + 21, ay - 12, t);
-    };
+    });
   },
 };
 

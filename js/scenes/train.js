@@ -1,8 +1,10 @@
 import { R, disc, fillRidge, glow, layer, line, pine, rect, ridge, rng, sky, stars, steam } from './pixel.js';
+import { dim, playable, spot } from './play.js';
 
 export default {
   id: 'train',
   name: 'Night train',
+  tags: 'railway night dog shiba window tea moon travel',
   accent: '#f0a36b',
   sounds: { train: 0.7, lofi: 0.45 },
   create(w, h) {
@@ -76,7 +78,16 @@ export default {
     });
 
     const twinkle = stars(w, win.h * 0.45, R(w / 9), 77);
-    return (c, t) => {
+    let lamp = true;
+    const spots = [
+      spot([w * 0.74, table - 14], 18, 22, () => (lamp = !lamp)),
+      spot([w * 0.1 + 4, table + 3], 28, 15, (fx) => { fx.say(w * 0.1 + 18, table - 8, 'WOOF'); fx.hearts(w * 0.1 + 10, table - 6); }),
+      spot([w * 0.62 + 6, table + 3], 9, 13, (fx) => fx.puff(w * 0.62 + 6, table - 6)),
+      spot([w * 0.3, table + 15], 36, 9, (fx) => fx.bits(w * 0.3, table + 8, ['#f1e4c6', '#fff8e4'])),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < bottom) fx.star(x, y); else fx.sparks(x, y); };
+
+    return playable(spots, anywhere, (c, t) => {
       const jolt = t % 1.4 < 0.09 ? 1 : 0;
       c.drawImage(back, 0, 0);
       twinkle(c, t);
@@ -97,11 +108,10 @@ export default {
 
       const lx = R(w * 0.74), ly = table - 2 + jolt;
       // Table lamp
-      glow(c, lx, ly - 24, 66, '255,186,105', 0.05);
-      disc(c, lx, ly + 11, 46, 'rgba(255,200,125,.15)', 7);
+      if (lamp) { glow(c, lx, ly - 24, 66, '255,186,105', 0.05); disc(c, lx, ly + 11, 46, 'rgba(255,200,125,.15)', 7); }
       disc(c, lx, ly + 10, 9, '#8f6a34', 2);
       rect(c, lx - 1, ly - 13, 3, 23, '#c98f55');
-      for (let i = 0; i < 17; i++) rect(c, lx - 7 - i * 0.55, ly - 31 + i, 15 + i * 1.1, 1, i > 14 ? '#c4634a' : '#f8cf8a');
+      for (let i = 0; i < 17; i++) rect(c, lx - 7 - i * 0.55, ly - 31 + i, 15 + i * 1.1, 1, i > 14 ? '#c4634a' : lamp ? '#f8cf8a' : '#8a7455');
 
       // Tea in a glass
       const gx = R(w * 0.62), gy = table + 1 + jolt;
@@ -111,7 +121,8 @@ export default {
       rect(c, gx - 2, gy + 11, 16, 2, '#d8c3a0');
       steam(c, gx + 6, gy - 6, 20, t, 0.3);
       napper(c, R(w * 0.1), table, t, jolt);
-    };
+      if (!lamp) dim(c, w, h, 0.28);
+    });
   },
 };
 

@@ -1,8 +1,10 @@
 import { R, disc, fillRidge, glow, layer, line, pine, rect, ridge, rng, sky, stars } from './pixel.js';
+import { playable, spot } from './play.js';
 
 export default {
   id: 'cabin',
   name: 'Snow cabin',
+  tags: 'winter snow christmas aurora northern lights fox fireplace mountain',
   accent: '#8fe0c0',
   sounds: { fire: 0.6, wind: 0.4, lofi: 0.4 },
   create(w, h) {
@@ -29,7 +31,15 @@ export default {
       return { x: r() * w, y: r() * h, z, p: r() * 6.283 };
     });
 
-    return (c, t) => {
+    let lit = true;
+    const spots = [
+      spot([hut, ground - 10], 38, 26, () => (lit = !lit)),
+      spot([hut + 23, ground - 48], 9, 10, (fx) => fx.puff(hut + 23, ground - 56)),
+      spot([w * 0.27 - 4, ground + 9], 20, 17, (fx) => { fx.say(w * 0.27 + 5, ground - 8, 'YIP!'); fx.hearts(w * 0.27 + 5, ground - 4); }),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < ground) fx.star(x, y); else fx.bits(x, y, ['#ffffff', '#e4f0ec', '#cfe3e2'], 20); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(heavens, 0, 0);
       twinkle(c, t);
       // Aurora: thin curtains that brighten and drift
@@ -44,11 +54,11 @@ export default {
 
       const y = ground + 14;
       const fire = 0.5 + 0.3 * Math.sin(t * 7) * Math.sin(t * 3.3) + 0.2 * Math.sin(t * 13);
-      glow(c, hut - 9, y - 14, 52, '255,180,90', 0.045 + fire * 0.015);
+      if (lit) glow(c, hut - 9, y - 14, 52, '255,180,90', 0.045 + fire * 0.015);
       for (const wx of [-26, 15]) {
-        rect(c, hut + wx, y - 22, 13, 12, fire > 0.5 ? '#ffd07a' : '#ffc267');
+        rect(c, hut + wx, y - 22, 13, 12, !lit ? '#2a3d49' : fire > 0.5 ? '#ffd07a' : '#ffc267');
         rect(c, hut + wx + 6, y - 22, 1, 12, '#4a2d27'); rect(c, hut + wx, y - 17, 13, 1, '#4a2d27');
-        for (let i = 0; i < 12; i++) rect(c, hut + wx - 2 - i * 0.7, y + 3 + i, 17 + i * 1.4, 1, `rgba(255,200,115,${0.36 - i * 0.028})`);
+        if (lit) for (let i = 0; i < 12; i++) rect(c, hut + wx - 2 - i * 0.7, y + 3 + i, 17 + i * 1.4, 1, `rgba(255,200,115,${0.36 - i * 0.028})`);
       }
       for (let i = 0; i < 16; i++) {
         const k = (i / 16 + t * 0.07) % 1;
@@ -62,7 +72,7 @@ export default {
         const size = f.z > 0.9 ? 2 : 1;
         rect(c, fx, fy, size, size, `rgba(244,252,250,${0.35 + f.z * 0.5})`);
       }
-    };
+    });
   },
 };
 

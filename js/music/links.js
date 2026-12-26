@@ -11,7 +11,7 @@ export const SERVICES = {
   anghami: {
     name: 'Anghami',
     placeholder: 'https://play.anghami.com/playlist/…',
-    hint: 'Press play in the Anghami player yourself. It can’t pause with the timer, but it stops when time is up.',
+    hint: 'Press play in Anghami yourself. It can’t pause with the timer, but it stops when time is up.',
     signIn: 'https://play.anghami.com/',
     starter: { label: 'Top Arabic playlist', url: 'https://play.anghami.com/playlist/5890887' },
   },

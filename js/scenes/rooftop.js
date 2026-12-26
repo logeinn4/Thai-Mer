@@ -1,9 +1,11 @@
 import { COATS, sleepingCat } from './cat.js';
 import { R, cable, disc, glow, layer, line, rect, rng, sky, stars, steam } from './pixel.js';
+import { playable, spot } from './play.js';
 
 export default {
   id: 'rooftop',
   name: 'Rooftop night',
+  tags: 'city skyline night telescope moon cat stars lights new york',
   accent: '#ffd27a',
   sounds: { city: 0.5, wind: 0.15, purr: 0.2, lofi: 0.4 },
   create(w, h) {
@@ -35,21 +37,34 @@ export default {
       for (const x of [R(w * 0.04), R(w * 0.72)]) { rect(c, x, h * 0.52, 3, roof - h * 0.52 + 5, '#2b2438'); rect(c, x - 3, roof + 3, 9, 4, '#6b5f70'); }
     });
     const twinkle = stars(w, h * 0.42, R(w / 5), 41);
-    return (c, t) => {
+    let bulbsOn = true, cityOn = true;
+    const seat = R(w * (w < 300 ? 0.76 : 0.66)), scope = R(w * (w < 300 ? 0.32 : 0.26));
+    const spots = [
+      spot([w * 0.13, h * 0.2], 18, 18, (fx, t, x, y) => fx.sparks(x, y, '#fff6dc')),
+      spot([w * 0.5, h * 0.66], w * 0.5, h * 0.06, () => (cityOn = !cityOn)),
+      spot([w * 0.38, h * 0.525 + 14], w * 0.33, 11, () => (bulbsOn = !bulbsOn)),
+      spot([w * 0.9, roof - 30], 22, 40, (fx) => fx.ripple(w * 0.9, roof + 6)),
+      spot([scope - 14, stand - 44], 18, 16, (fx, t) => fx.star(w * 0.2, h * 0.12)),
+      spot([scope + 28, stand - 24], 14, 26, (fx) => fx.say(scope + 28, stand - 54, 'WOW!')),
+      spot([seat - 9, stand - 24], 22, 14, (fx) => { fx.say(seat - 14, stand - 36, 'MEOW'); fx.hearts(seat - 14, stand - 34); }),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < wallTop) fx.firework(x, y); else fx.sparks(x, y); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(back, 0, 0);
       twinkle(c, t);
-      for (const v of windows) if (Math.sin(t * v.v + v.p) > -0.45) rect(c, v.x, v.y, 2, 3, v.c);
+      if (cityOn) for (const v of windows) if (Math.sin(t * v.v + v.p) > -0.45) rect(c, v.x, v.y, 2, 3, v.c);
       if (t % 2.4 < 1.2) { glow(c, beacon[0], beacon[1], 9, '255,90,80', 0.12); rect(c, beacon[0] - 1, beacon[1], 3, 3, '#ff6b5e'); }
       const px = w + 30 - ((t * 9) % (w + 60)), py = h * 0.08 + px * 0.03; rect(c, px, py, 5, 1, '#c9d2e0'); if (t % 1 < 0.5) rect(c, px + 5, py, 1, 1, '#ff6b5e'); else rect(c, px, py, 1, 1, '#fff');
       c.drawImage(front, 0, 0);
       const x0 = w * 0.04 + 1, x1 = w * 0.72 + 1, y0 = h * 0.525, sag = 22;
       cable(c, x0, y0, x1, y0, sag, '#1c1828');
       const n = R((x1 - x0) / 17);
-      for (let i = 1; i < n; i++) { const k = i / n, x = x0 + (x1 - x0) * k, y = y0 + sag * 4 * k * (1 - k) + 2, on = 0.75 + 0.25 * Math.sin(t * 1.4 + i * 2); glow(c, x, y + 1, 8, '255,205,120', 0.1 * on); rect(c, x - 1, y, 3, 4, on > 0.62 ? '#ffe6a8' : '#eab868'); }
-      telescope(c, R(w * (w < 300 ? 0.32 : 0.26)), stand, t);
-      nook(c, R(w * (w < 300 ? 0.76 : 0.66)), stand, t);
+      for (let i = 1; i < n; i++) { const k = i / n, x = x0 + (x1 - x0) * k, y = y0 + sag * 4 * k * (1 - k) + 2, on = 0.75 + 0.25 * Math.sin(t * 1.4 + i * 2); if (bulbsOn) glow(c, x, y + 1, 8, '255,205,120', 0.1 * on); rect(c, x - 1, y, 3, 4, !bulbsOn ? '#5d5468' : on > 0.62 ? '#ffe6a8' : '#eab868'); }
+      telescope(c, scope, stand, t);
+      nook(c, seat, stand, t);
       steam(c, w * 0.9 - 42, roof - 12, 24, t * 0.7, 0.22, 5); rect(c, w * 0.9 - 47, roof - 12, 11, 18, '#6b5f70'); rect(c, w * 0.9 - 49, roof - 14, 15, 3, '#8d8090');
-    };
+    });
   },
 };
 

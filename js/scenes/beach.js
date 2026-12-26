@@ -1,8 +1,10 @@
 import { R, disc, fillRidge, glow, layer, line, rect, rng, sky, steam } from './pixel.js';
+import { playable, spot } from './play.js';
 
 export default {
   id: 'beach',
   name: 'Island sunset',
+  tags: 'sea ocean sand palm summer thailand sunset holiday',
   accent: '#ffc46b',
   sounds: { waves: 0.75, lofi: 0.4 },
   create(w, h) {
@@ -29,7 +31,16 @@ export default {
     const clouds = Array.from({ length: 7 }, () => ({ x: r() * w, y: horizon * (0.12 + r() * 0.55), s: 0.6 + r(), v: 0.6 + r() * 1.2 }));
     const birds = Array.from({ length: 5 }, (_, i) => ({ x: i * 13 + r() * 6, y: r() * 14, p: r() * 6 }));
 
-    return (c, t) => {
+    const spots = [
+      spot([sunX, horizon - 14], sunR, sunR * 0.8, (fx, t, x, y) => fx.sparks(x, y)),
+      spot([w * 0.93 - 38, h - 12 - Math.min(h * 0.62, 176)], 46, 20, (fx, t, x, y) => fx.bits(x, y, ['#2f5b4d', '#6d9a5b', '#6b4530'])),
+      spot([w * 0.27 + 17, h - 94], 38, 12, (fx, t, x, y) => fx.bits(x, y, ['#d9614c', '#fbeccb'])),
+      spot([w * 0.27 - 8, h - 36], 26, 17, (fx) => fx.say(w * 0.27 - 26, h - 56, 'ZZZ')),
+      spot([w * 0.27 + 40, h - 31], 9, 12, (fx) => fx.ripple(w * 0.27 + 40, h - 38, '255,250,232')),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < horizon) fx.firework(x, y); else if (y < shore - 4) fx.fish(x, y); else fx.bits(x, y, ['#e9bf8d', '#f6dfc0', '#c98f62']); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(back, 0, 0);
       for (const k of clouds) {
         const x = ((k.x + t * k.v) % (w + 120)) - 60;
@@ -67,7 +78,7 @@ export default {
       const chair = R(w * 0.27), floor = h - 32;
       lounge(c, chair, floor, t);
       palm(c, R(w * 0.93), h - 12, Math.min(h * 0.62, 176), t);
-    };
+    });
   },
 };
 

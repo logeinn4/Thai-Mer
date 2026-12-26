@@ -1,8 +1,10 @@
 import { R, disc, fillRidge, glow, layer, line, mirror, rect, ridge, rng, sky, stars } from './pixel.js';
+import { playable, spot } from './play.js';
 
 export default {
   id: 'lanterns',
   name: 'Lantern river',
+  tags: 'thailand river festival night boat temple chiang mai water sky',
   accent: '#ffb454',
   sounds: { crickets: 0.45, lofi: 0.5, waves: 0.2 },
   create(w, h) {
@@ -31,7 +33,15 @@ export default {
     scene.width = w; scene.height = water;
     const s = scene.getContext('2d');
 
-    return (c, t) => {
+    let released = []; // Lanterns let go by clicking
+    const boatY = water + (h - water) * 0.36;
+    const spots = [
+      spot([w * 0.79 - 12, water - 28], 48, 34, (fx) => fx.sparks(w * 0.79, water - 84, '#ffcf7d')),
+      spot([w * 0.24, boatY - 12], 58, 18, (fx) => fx.say(w * 0.24 + 26, boatY - 26, 'HI!')),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < water) released = [...released, { x, y, born: t }].slice(-30); else fx.ripple(x, y); };
+
+    return playable(spots, anywhere, (c, t) => {
       s.drawImage(above, 0, 0);
       twinkle(s, t);
       for (const l of lanterns) {
@@ -40,6 +50,8 @@ export default {
         const x = l.x + Math.sin(t * 0.35 + l.sway) * 7 + k * 26;
         lantern(s, x, y, l.size, Math.sin(t * 6 + l.flick) > 0, Math.min(1, k * 9));
       }
+      released = released.filter((l) => l.y - (t - l.born) * 11 > -20);
+      for (const l of released) lantern(s, l.x + Math.sin((t - l.born) * 0.7) * 6, l.y - (t - l.born) * 11, 3, Math.sin(t * 6 + l.x) > 0, Math.min(1, (t - l.born) * 3));
       c.drawImage(scene, 0, 0);
       rect(c, 0, water, w, h - water, '#0b2030');
       mirror(c, scene, water, h - water, t, { ripple: 3, alpha: 0.5, squash: 1.7 });
@@ -50,7 +62,7 @@ export default {
       }
       for (const f of floats) krathong(c, f.x + Math.sin(t * 0.2 + f.p) * 9, water + f.y * (h - water - 30) + Math.sin(t + f.p), t + f.p);
       boat(c, w * 0.24, water + (h - water) * 0.36 + Math.sin(t * 0.9) * 1.3, t);
-    };
+    });
   },
 };
 

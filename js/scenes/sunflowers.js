@@ -1,8 +1,10 @@
 import { R, disc, fillRidge, glow, layer, line, rect, ridge, rng, sky } from './pixel.js';
+import { playable, spot } from './play.js';
 
 export default {
   id: 'sunflowers',
   name: 'Sunflower field',
+  tags: 'flowers field windmill summer bees yellow nature farm',
   accent: '#ffd14f',
   sounds: { birds: 0.5, wind: 0.35, lofi: 0.4 },
   create(w, h) {
@@ -29,7 +31,14 @@ export default {
     }));
     const clouds = Array.from({ length: 5 }, () => ({ x: r() * w, y: field * (0.07 + r() * 0.55), s: 0.7 + r() * 0.8, v: 1 + r() * 1.5 }));
     const bugs = Array.from({ length: 5 }, (_, i) => ({ x: r() * w, y: h * (0.62 + r() * 0.2), p: r() * 9, bee: i % 2 }));
-    return (c, t) => {
+    let turn = 0, last = 0, push = 0;
+    const spots = [
+      spot([w * 0.2, field - 28], 15, 15, (fx, t, x, y) => fx.sparks(x, y)),
+      spot([mill, field - 40], 34, 42, () => (push = Math.min(12, push + 6))),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < field) fx.puff(x, y, '255,243,214'); else fx.bits(x, y, ['#ffcb3f', '#f7bf35', '#ffd95e', '#5c9c4b'], 18); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(back, 0, 0);
       for (const k of clouds) {
         const x = ((k.x + t * k.v) % (w + 130)) - 65;
@@ -37,7 +46,10 @@ export default {
         rect(c, x - 7 * k.s, k.y + 3 * k.s, 53 * k.s, 4 * k.s, '#fff3d6');
         rect(c, x - 4 * k.s, k.y + 6 * k.s, 47 * k.s, 2, '#dccfae');
       }
-      sails(c, mill, field - 47, t);
+      // A click pushes the sails; they slow down again on their own
+      const passed = Math.min(0.3, Math.max(0, t - last));
+      last = t; push *= Math.exp(-passed * 0.7); turn += passed * (1 + push);
+      sails(c, mill, field - 47, turn);
       rows.forEach((row, n) => {
         if (n === 3) for (const b of bugs) flutter(c, b, t);
         for (const f of row.list) {
@@ -50,7 +62,7 @@ export default {
         }
         rect(c, 0, row.y + 8, w, 2, 'rgba(24,56,34,.25)');
       });
-    };
+    });
   },
 };
 

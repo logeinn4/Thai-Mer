@@ -4,7 +4,7 @@ import { drawTime } from './digits.js';
 import { $, make } from './dom.js';
 import { SERVICES } from './music/links.js';
 import { cleanSaved, createMusic } from './music/panel.js';
-import { SCENES, Stage, thumbnail } from './scenes/index.js';
+import { SCENES, Stage, findScenes, thumbnail } from './scenes/index.js';
 import { load, save } from './store.js';
 import { MAX_SECONDS, Timer, formatTime } from './timer.js';
 
@@ -31,6 +31,7 @@ const settings = {
   sync: flag(saved.sync, true),
   service: Object.hasOwn(SERVICES, saved.service ?? '') ? saved.service : 'spotify',
   link: typeof saved.link === 'string' ? saved.link : '',
+  linkHere: saved.linkHere === true,
   saved: cleanSaved(saved.saved),
 };
 const sceneNow = () => SCENES.find((s) => s.id === settings.scene);
@@ -215,6 +216,7 @@ function chooseScene(id) {
   clearTimeout(swap);
   swap = setTimeout(() => {
     stage.show(sceneNow());
+    $('caption').hidden = true;
     $('curtain').classList.remove('shut');
   }, calm ? 0 : 190);
 }
@@ -229,6 +231,24 @@ function buildScenes() {
   }));
   paintScene();
 }
+
+$('scene-search').oninput = () => {
+  const found = new Set(findScenes($('scene-search').value).map((s) => s.id));
+  for (const b of $('scene-list').children) b.hidden = !found.has(b.dataset.id);
+  $('scene-none').textContent = found.size ? '' : 'No scenes match. Try “night”, “cat” or “sea”.';
+};
+$('scene-search').onkeydown = (e) => {
+  if (e.key === 'Enter') $('scene-list').querySelector('button:not([hidden])')?.click();
+};
+
+let captionEnd = 0;
+stage.effects.onTell = (text) => {
+  $('caption').textContent = text;
+  $('caption').hidden = false;
+  clearTimeout(captionEnd);
+  captionEnd = setTimeout(() => ($('caption').hidden = true), 6000);
+};
+$('stage').onpointermove = (e) => ($('stage').style.cursor = stage.reacts(e.clientX, e.clientY) ? 'pointer' : '');
 
 /* ---------- Sounds ---------- */
 
@@ -331,7 +351,10 @@ for (const b of document.querySelectorAll('[data-panel]')) {
   b.onclick = () => (openNow === b.dataset.panel ? closePanel() : openPanel(b.dataset.panel));
 }
 for (const b of document.querySelectorAll('.close')) b.onclick = closePanel;
-$('stage').onclick = () => openNow && openPanel(null);
+$('stage').onclick = (e) => {
+  if (openNow) openPanel(null);
+  stage.tap(e.clientX, e.clientY);
+};
 
 /* ---------- Checkboxes ---------- */
 

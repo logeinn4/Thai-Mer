@@ -1,21 +1,23 @@
 import { R, disc, glow, layer, letters, rect, rng, sky, stars } from './pixel.js';
+import { playable, spot } from './play.js';
 
 // Order, looks and relative speeds are real. Sizes and distances are squeezed,
 // or the inner planets would be too small to see.
 const PLANETS = [
-  { name: 'MERCURY', a: 0.17, s: 3, year: 0.24, at: 3.6, bands: ['#a89c92', '#8b8079', '#bdb1a4'] },
-  { name: 'VENUS', a: 0.26, s: 5, year: 0.62, at: 0.5, bands: ['#eac98a', '#d9a860', '#f3dca8'] },
-  { name: 'EARTH', a: 0.36, s: 6, year: 1, at: 2.45, bands: ['#3f86b8', '#3f86b8', '#4c96c4'], land: '#6fae62', cap: '#f4f7f2', moon: true },
-  { name: 'MARS', a: 0.455, s: 4, year: 1.88, at: 5.6, bands: ['#cf6a45', '#b9553a', '#e08a5e'], cap: '#f6e6da' },
-  { name: 'JUPITER', a: 0.62, s: 15, year: 11.9, at: 2.05, bands: ['#e2b98c', '#c48a63', '#f0d9b5', '#b87650', '#ead0a6'], spot: '#b84f3a' },
-  { name: 'SATURN', a: 0.765, s: 11, year: 29.5, at: 0.35, bands: ['#e9cf96', '#d8b878', '#f3e2b8'], ring: ['#cdb07c', '#f0dcae', '#a88c62'] },
-  { name: 'URANUS', a: 0.885, s: 8, year: 84, at: 3.75, bands: ['#a5dfe0', '#8fd0d6', '#bdeaea'], tilt: true },
-  { name: 'NEPTUNE', a: 1, s: 8, year: 165, at: 5.85, bands: ['#4a76d6', '#3d62bf', '#6a92e2'] },
+  { name: 'MERCURY', fact: 'Mercury is the smallest planet. Its year lasts only 88 Earth days.', a: 0.17, s: 3, year: 0.24, at: 3.6, bands: ['#a89c92', '#8b8079', '#bdb1a4'] },
+  { name: 'VENUS', fact: 'Venus is the hottest planet, at about 465 °C.', a: 0.26, s: 5, year: 0.62, at: 0.5, bands: ['#eac98a', '#d9a860', '#f3dca8'] },
+  { name: 'EARTH', fact: 'Earth is home, and the only place we know of with life.', a: 0.36, s: 6, year: 1, at: 2.45, bands: ['#3f86b8', '#3f86b8', '#4c96c4'], land: '#6fae62', cap: '#f4f7f2', moon: true },
+  { name: 'MARS', fact: 'Mars has the tallest known volcano in the solar system, Olympus Mons.', a: 0.455, s: 4, year: 1.88, at: 5.6, bands: ['#cf6a45', '#b9553a', '#e08a5e'], cap: '#f6e6da' },
+  { name: 'JUPITER', fact: 'Jupiter is the largest planet. One day there lasts about 10 hours.', a: 0.62, s: 15, year: 11.9, at: 2.05, bands: ['#e2b98c', '#c48a63', '#f0d9b5', '#b87650', '#ead0a6'], spot: '#b84f3a' },
+  { name: 'SATURN', fact: 'Saturn’s rings are made mostly of ice.', a: 0.765, s: 11, year: 29.5, at: 0.35, bands: ['#e9cf96', '#d8b878', '#f3e2b8'], ring: ['#cdb07c', '#f0dcae', '#a88c62'] },
+  { name: 'URANUS', fact: 'Uranus spins on its side.', a: 0.885, s: 8, year: 84, at: 3.75, bands: ['#a5dfe0', '#8fd0d6', '#bdeaea'], tilt: true },
+  { name: 'NEPTUNE', fact: 'Neptune is the farthest planet. Its year lasts about 165 Earth years.', a: 1, s: 8, year: 165, at: 5.85, bands: ['#4a76d6', '#3d62bf', '#6a92e2'] },
 ];
 
 export default {
   id: 'solar',
   name: 'Solar system',
+  tags: 'planets space sun galaxy universe earth mars jupiter saturn venus mercury uranus neptune astronomy stars',
   accent: '#ffcf70',
   sounds: { drone: 0.55, lofi: 0.4 },
   create(w, h) {
@@ -36,12 +38,20 @@ export default {
     const rocks = Array.from({ length: R(w / 2.6) }, () => ({ a: 0.51 + r() * 0.045, p: r() * 6.283, c: r() < 0.5 ? '#8d8078' : '#6b625f' }));
     const twinkle = stars(w, h, R(w / 5), 71);
 
-    return (c, t) => {
+    // Kepler’s law sets the pace: the farther out, the slower.
+    const angleOf = (p, t) => p.at + (t * 0.16) / Math.sqrt(p.year);
+    const spots = [
+      spot([w * 0.88, h * 0.19], Math.min(38, w * 0.12), Math.min(20, w * 0.07), (fx, t, x, y) => { fx.sparks(x, y, '#cfd8ff'); fx.tell('A distant spiral galaxy, a lot like our own Milky Way.'); }),
+      spot([cx, cy], sun, sun, (fx, t, x, y) => { fx.sparks(x, y, '#ffb545'); fx.tell('The Sun is a star. It holds about 99.8% of the solar system’s mass.'); }),
+      ...PLANETS.map((p) => spot((t) => place(p.a, angleOf(p, t)), p.s * scale * (p.ring ? 1.8 : 1), p.s * scale, (fx, t, x, y) => { fx.sparks(x, y, p.bands[2]); fx.tell(p.fact); })),
+    ];
+    const anywhere = (fx, t, x, y) => fx.star(x, y);
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(back, 0, 0);
       twinkle(c, t, '235,240,255');
       comet(c, w, h, t);
-      // Kepler's law sets the pace: the farther out, the slower.
-      const bodies = PLANETS.map((p) => { const angle = p.at + (t * 0.16) / Math.sqrt(p.year); const [x, y] = place(p.a, angle); return { p, x, y, depth: Math.sin(angle) }; });
+      const bodies = PLANETS.map((p) => { const angle = angleOf(p, t); const [x, y] = place(p.a, angle); return { p, x, y, depth: Math.sin(angle) }; });
       const belt = (front) => { for (const q of rocks) { const a = q.p + t * 0.07; if (Math.sin(a) > 0 === front) { const [x, y] = place(q.a, a); rect(c, x, y, 1, 1, q.c); } } };
       bodies.sort((a, b) => a.y - b.y);
       belt(false);
@@ -54,7 +64,7 @@ export default {
         const half = p.name.length * 2, gap = p.s * scale + (p.ring || p.tilt ? 7 : 4), ly = depth < 0 ? y - gap - 5 : y + gap;
         if (ly < h * 0.91 && Math.hypot(x - cx, ly + 2 - cy) > sun + 8) letters(c, p.name, R(x - half), R(ly), 'rgba(236,240,255,.72)');
       }
-    };
+    });
   },
 };
 

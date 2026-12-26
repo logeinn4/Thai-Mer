@@ -1,10 +1,12 @@
 import { R, disc, glow, layer, line, mirror, rect, rng, sky } from './pixel.js';
+import { playable, spot } from './play.js';
 
 const PINKS = ['#f7a8bd', '#ffc9d6', '#e98aa6', '#ffe3ea'];
 
 export default {
   id: 'sakura',
   name: 'Blossom garden',
+  tags: 'japan cherry flowers bridge koi pond pink spring garden pagoda',
   accent: '#ffb3c7',
   sounds: { stream: 0.4, chimes: 0.35, birds: 0.25, lofi: 0.35 },
   create(w, h) {
@@ -29,12 +31,22 @@ export default {
     const fish = Array.from({ length: 6 }, (_, i) => ({ x: w * ((i + 0.5) / 6), y: water + 16 + ((i * 13) % Math.max(8, h - water - 40)), p: i * 1.9, c: [['#f0673f', '#fff3e6'], ['#fff3e6', '#e2503a'], ['#ffb347', '#fff3e6']][i % 3], d: i % 2 ? 1 : -1 }));
     const pads = Array.from({ length: 7 }, (_, i) => ({ x: w * (0.09 + i * 0.14) + r() * 14, y: water + 13 + r() * (h - water - 40), s: 6 + r() * 4, f: i % 2 }));
 
-    return (c, t) => {
+    let glowing = true;
+    const spots = [
+      spot([w * 0.79, bank - 44], 40, 34, (fx, t, x, y) => fx.sparks(x, y, '#fff6f2')),
+      spot([w * 0.17, bank - 26], 24, 36, (fx) => fx.sparks(w * 0.17, bank - 66, '#ffdf9c')),
+      spot([w * 0.5, water - 18], Math.min(78, w * 0.4), 18, (fx, t, x, y) => fx.sparks(x, y, '#f08a6a')),
+      ...lit.map(([x]) => spot([x, bank - 6], 12, 22, () => (glowing = !glowing))),
+      ...[0.1, 0.9].map((k) => spot([w * k, h * 0.2], w * 0.1, h * 0.2, (fx, t, x, y) => fx.bits(x, y, PINKS, 24))),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y > water) fx.ripple(x, y, '255,240,244'); else fx.bits(x, y, PINKS); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(scenery, 0, 0);
-      for (const [x, s] of lit) lantern(c, R(x), bank + 13, s, t);
+      for (const [x, s] of lit) lantern(c, R(x), bank + 13, s, t, glowing);
       sky2(c, water, w, h);
       mirror(c, scenery, water, h - water, t, { alpha: 0.4, ripple: 1.4 });
-      for (const [x] of lit) for (let i = 0; i < 26; i += 2) rect(c, x - 5 + Math.sin(i + t * 2) * 3, water + 6 + i, 10, 1, `rgba(255,214,140,${0.36 - i * 0.012})`);
+      if (glowing) for (const [x] of lit) for (let i = 0; i < 26; i += 2) rect(c, x - 5 + Math.sin(i + t * 2) * 3, water + 6 + i, 10, 1, `rgba(255,214,140,${0.36 - i * 0.012})`);
       for (let i = 0; i < w / 12; i++) if (Math.sin(t * 1.2 + i * 2.3) > 0.4) rect(c, (i * 67 + t * 1.5) % w, water + 6 + ((i * 23) % (h - water)), 7, 1, 'rgba(255,240,240,.25)');
       for (const f of fish) koi(c, f, w, t);
       for (const p of pads) { const y = p.y + (Math.sin(t + p.x) > 0 ? 1 : 0); disc(c, p.x, y, p.s, '#3f7a58', p.s * 0.4); disc(c, p.x - 1, y - 1, p.s * 0.8, '#69a86b', p.s * 0.26); if (p.f) { disc(c, p.x + 1, y - 3, 4, '#f7a8bd', 2); disc(c, p.x + 1, y - 4, 2, '#fff0f3', 2); } }
@@ -45,7 +57,7 @@ export default {
         const x = (((p.x + t * 7 + Math.sin(t * 1.1 + p.p) * 12) % w) + w) % w, y = (p.y + t * p.v) % h, flip = Math.sin(t * 3 + p.p) > 0;
         rect(c, x, y, flip ? 3 : 2, flip ? 1 : 2, p.c);
       }
-    };
+    });
   },
 };
 
@@ -66,12 +78,12 @@ function pagoda(c, x, y) {
   rect(c, x, y - up - 13, 1, 13, '#e6c06a'); for (let i = 0; i < 3; i++) rect(c, x - 2, y - up - 10 + i * 3, 5, 1, '#e6c06a');
 }
 
-function lantern(c, x, y, s, t) {
+function lantern(c, x, y, s, t, on) {
   const stone = '#8d949b', shade = '#6c747f';
   rect(c, x - 8 * s, y - 3, 16 * s, 5, shade); rect(c, x - 3 * s, y - 17 * s, 6 * s, 15 * s, stone); rect(c, x + 1 * s, y - 17 * s, 2 * s, 15 * s, shade); rect(c, x - 7 * s, y - 20 * s, 14 * s, 3 * s, stone);
-  rect(c, x - 5 * s, y - 29 * s, 10 * s, 9 * s, shade); rect(c, x - 3 * s, y - 28 * s, 6 * s, 7 * s, Math.sin(t * 5 + x) > -0.7 ? '#ffe39a' : '#ffc766');
+  rect(c, x - 5 * s, y - 29 * s, 10 * s, 9 * s, shade); rect(c, x - 3 * s, y - 28 * s, 6 * s, 7 * s, !on ? '#4a525e' : Math.sin(t * 5 + x) > -0.7 ? '#ffe39a' : '#ffc766');
   for (let i = 0; i < 7; i++) rect(c, x - (3 + i * 1.2) * s, y - (36 - i) * s, (6 + i * 2.4) * s, s + 1, i < 2 ? '#b5bbbb' : stone);
-  rect(c, x - 1, y - 39 * s, 3, 4, stone); glow(c, x, y - 24 * s, 27, '255,214,130', 0.07);
+  rect(c, x - 1, y - 39 * s, 3, 4, stone); if (on) glow(c, x, y - 24 * s, 27, '255,214,130', 0.07);
 }
 
 function bridge(c, x, y, half) {

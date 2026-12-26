@@ -17,7 +17,8 @@ Then open <http://127.0.0.1:5173>. Opening `index.html` as a file won't work, be
 ## What's inside
 
 - **Timer:** 15, 25, 45 or 60 minutes, or any length up to 12 hours. It stays accurate in a background tab.
-- **Scenes:** Rainy desk, Night train, Lantern river, Island sunset, Beirut balcony, Snow cabin, Solar system, Moon camp, Cat café, Desert camp, Blossom garden, Rooftop night, Sunflower field, Panda zoo, Coral reef. All are drawn in code, with no image files.
+- **Scenes:** Rainy desk, Night train, Lantern river, Island sunset, Beirut balcony, Snow cabin, Solar system, Moon camp, Cat café, Desert camp, Blossom garden, Rooftop night, Sunflower field, Panda zoo. All are drawn in code, with no image files. Search them by name or by what's in them, such as "cat", "rain" or "sea".
+- **Things to click:** every scene reacts. Pet the animals, switch lamps on and off, let go of lanterns, start fireworks, or click a planet to read a fact about it.
 - **Sounds:** a lofi beat, rain, thunder, waves, fireplace, wind, birdsong, a stream, wind chimes, café chatter, a purring cat, the city at night, deep space, crickets, train, vinyl and brown noise. All are generated in the browser, with no audio files.
 - **Keys:** `Space` starts and pauses, `F` is full screen, `Esc` closes a panel.
 
@@ -29,7 +30,7 @@ Paste a link and that service's official player loads. This works without any se
 | --- | --- | --- |
 | Spotify | Yes | Full songs need you to be signed in to Spotify in the same browser. Otherwise it plays previews. |
 | YouTube Music | Yes | Some labels block playing outside YouTube. Private playlists need a connected account. Personal mixes don't work. |
-| Anghami | No, press play yourself | Its player has no remote control. It stops when time is up, but not when you pause. |
+| Anghami | No, press play yourself | Playlists open in Anghami's own window, using your sign-in there. The window closes when time is up, but doesn't stop when you pause. |
 
 ## Connect accounts
 
@@ -59,7 +60,7 @@ Google sign-ins last one hour, then you connect again. Music that is already loa
 
 Not possible yet. Anghami has [published how sign-in will work](https://docs.sdk.anghami.com/usage-auth), but its developer portal isn't open and its server doesn't accept requests from websites. Instead, load an Anghami link and save it with a name, and it stays in your list.
 
-Private playlists show an error in Anghami's embedded player, because it never receives your sign-in. Press **Open window** to play them on Anghami's own site instead. The timer can't pause that window, but closes it when time is up.
+Playlists open on Anghami's own site in a separate window, because Anghami's embedded player never receives your sign-in and fails for private playlists. If your browser blocks the window, allow pop-ups for this site. The timer can't pause that window, but closes it when time is up. For a public playlist, **Play here** uses the embedded player inside the page instead.
 
 ### After you put the site online
 
@@ -77,4 +78,10 @@ It's a static site, so any static host works. On GitHub: push this folder to a r
 
 ## Add a scene
 
-Copy a file in `js/scenes/`, give it an `id`, `name`, `accent` colour and default `sounds`, and add it to the list in `js/scenes/index.js`. `create(w, h)` prepares the still parts and returns a `draw(ctx, seconds)` function.
+Copy a file in `js/scenes/`, give it an `id`, `name`, `accent` colour and default `sounds`, and add it to the list in `js/scenes/index.js`. Add `tags`, the extra words that search should find.
+
+`create(w, h)` prepares the still parts and returns `playable(spots, anywhere, draw)` from `js/scenes/play.js`:
+
+- `spots` lists what can be clicked: `spot([x, y], halfWidth, halfHeight, (fx, t, x, y) => …)`. Use `(t) => [x, y]` for something that moves.
+- `anywhere` runs for a click that misses every spot.
+- `draw(ctx, seconds)` paints a frame. `fx` has ready-made effects such as `hearts`, `say`, `ripple`, `puff` and `firework`.

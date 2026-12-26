@@ -1,8 +1,10 @@
 import { R, disc, fillRidge, glow, layer, line, rect, ridge, rng, sky, stars, steam } from './pixel.js';
+import { fading, playable, spot } from './play.js';
 
 export default {
   id: 'desert',
   name: 'Desert camp',
+  tags: 'camel camp fire tent stars night dunes arabia sahara',
   accent: '#ffb35c',
   sounds: { fire: 0.6, wind: 0.35, crickets: 0.2, lofi: 0.35 },
   create(w, h) {
@@ -20,19 +22,31 @@ export default {
     });
     const twinkle = stars(w, horizon * 0.85, R(w / 3), 23);
     const sparks = Array.from({ length: 11 }, () => ({ p: r(), x: r() * 6, v: 0.25 + r() * 0.3 }));
-    return (c, t) => {
+    let lit = true, stoke = -99;
+    const hearth = [R(w * 0.5), R(h * 0.885)];
+    const camels = [[w * 0.14, camp, 1], ...(w > 300 ? [[w * 0.265, camp + 10, 0.72]] : [])];
+    const spots = [
+      spot([w * 0.78, camp - 18], 58, 24, () => (lit = !lit)),
+      ...camels.map(([x, y, s]) => spot([x + 6 * s, y - 24 * s], 38 * s, 26 * s, (fx) => { fx.say(x + 44 * s, y - 56 * s, 'HMM'); fx.hearts(x + 44 * s, y - 52 * s); })),
+      spot([hearth[0] - 45, hearth[1] - 22], 18, 22, (fx) => fx.say(hearth[0] - 44, hearth[1] - 44, 'HI!')),
+      spot([hearth[0] + 42, hearth[1] - 6], 26, 12, (fx) => fx.puff(hearth[0] + 52, hearth[1] - 14)),
+      spot([hearth[0], hearth[1] - 14], 17, 18, (fx, t) => { stoke = t; fx.sparks(hearth[0], hearth[1] - 24, '#ffb35c'); }),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < horizon + 14) fx.star(x, y); else fx.bits(x, y, ['#cf8662', '#e8b98c', '#8d5450']); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(back, 0, 0);
       twinkle(c, t);
       const shoot = t % 7;
       if (shoot < 0.7) { const even = Math.floor(t / 7) % 2; for (let i = 0; i < 20; i++) rect(c, w * (even ? 0.8 : 0.24) + (shoot * w * 0.45 - i * 2) * (even ? -1 : 1), h * 0.07 + shoot * h * 0.28 - i * 0.9, 2, 1, `rgba(255,248,225,${0.95 - i * 0.045})`); }
       const fx = R(w * 0.5), fy = R(h * 0.885), flick = Math.sin(t * 9) * 0.5 + Math.sin(t * 13.7) * 0.5;
-      tent(c, R(w * 0.78), camp, t);
+      tent(c, R(w * 0.78), camp, t, lit);
       camel(c, R(w * 0.14), camp + 1, 1, t);
       if (w > 300) camel(c, R(w * 0.265), camp + 10, 0.72, t + 2);
       disc(c, fx, fy + 1, 92 + flick * 3, 'rgba(255,170,90,.10)', 17); disc(c, fx, fy + 1, 60 + flick * 2, 'rgba(255,180,100,.14)', 11);
       sitter(c, fx - 45, fy - 2, t); rug(c, fx + 42, fy + 1, t);
-      fire(c, fx, fy, t, sparks, flick);
-    };
+      fire(c, fx, fy, t, sparks, flick, 1 + fading(t, stoke, 4) * 0.8);
+    });
   },
 };
 
@@ -53,14 +67,14 @@ function palms(c, x, y) {
   }
 }
 
-function tent(c, x, y, t) {
+function tent(c, x, y, t, lit) {
   disc(c, x, y + 2, 72, 'rgba(50,22,40,.4)', 5);
   const top = (i) => 46 - Math.abs(i) * 0.34 + Math.cos((i / 60) * 9.42) * 4;
   for (let i = -62; i <= 62; i++) { rect(c, x + i, y - top(i), 1, top(i), Math.floor((i + 62) / 9) % 2 ? '#3c2738' : '#e8cfa4'); rect(c, x + i, y - top(i), 1, 2, '#f7e6c2'); }
   // The open front, lit from inside
-  for (let i = -31; i <= 31; i++) { const tall = 34 * Math.sqrt(1 - (i / 33) ** 2) + 1; rect(c, x + i, y - tall, 1, tall, '#8a3f3a'); rect(c, x + i, y - tall * 0.72, 1, tall * 0.72, '#c9693f'); }
-  glow(c, x, y - 15, 27, '255,214,130', 0.09);
-  rect(c, x, y - 34, 1, 9, '#2b1c30'); rect(c, x - 3, y - 25, 7, 9, '#2b1c30'); rect(c, x - 2, y - 23, 5, 6, Math.sin(t * 6) > -0.6 ? '#ffe9a8' : '#ffc95e');
+  for (let i = -31; i <= 31; i++) { const tall = 34 * Math.sqrt(1 - (i / 33) ** 2) + 1; rect(c, x + i, y - tall, 1, tall, lit ? '#8a3f3a' : '#2b1c30'); rect(c, x + i, y - tall * 0.72, 1, tall * 0.72, lit ? '#c9693f' : '#3a2234'); }
+  if (lit) glow(c, x, y - 15, 27, '255,214,130', 0.09);
+  rect(c, x, y - 34, 1, 9, '#2b1c30'); rect(c, x - 3, y - 25, 7, 9, '#2b1c30'); rect(c, x - 2, y - 23, 5, 6, !lit ? '#5a4a50' : Math.sin(t * 6) > -0.6 ? '#ffe9a8' : '#ffc95e');
   for (const [dx, col] of [[-20, '#d9614c'], [-9, '#4f8f96'], [13, '#f0c25e']]) { disc(c, x + dx, y - 4, 7, col, 4); rect(c, x + dx - 4, y - 7, 6, 1, 'rgba(255,255,255,.35)'); }
   for (const k of [-1, 1]) { line(c, x + k * 60, y - 25, x + k * 80, y + 3, '#c9a578'); rect(c, x + k * 80, y + 1, 2, 5, '#5a382f'); line(c, x + k * 33, y, x + k * 27, y - 28, '#5a382f', 2); }
   for (let i = -58; i < 60; i += 8) if (Math.abs(i) > 32) rect(c, x + i, y - 8 + Math.sin(t * 2 + i), 4, 3, '#d9614c');
@@ -94,11 +108,11 @@ function rug(c, x, y, t) {
   for (const dx of [14, 21]) { rect(c, x + dx, y - 6, 5, 6, '#c96a4a'); rect(c, x + dx, y - 6, 5, 1, '#fff0cc'); } steam(c, x + 11, y - 14, 15, t, 0.4, 2);
 }
 
-function fire(c, x, y, t, sparks, flick) {
+function fire(c, x, y, t, sparks, flick, big) {
   glow(c, x, y - 10, 46, '255,160,80', 0.07);
   for (let i = 0; i < 9; i++) disc(c, x - 20 + i * 5, y + 2 + Math.sin(i * 0.8) * 2, 3, i % 2 ? '#6b5560' : '#85696b', 2);
   line(c, x - 15, y, x + 10, y - 6, '#5a3630', 4); line(c, x + 14, y, x - 10, y - 6, '#6f443a', 4);
-  for (const [half, tall, col] of [[12, 30, '#e2562f'], [9, 23, '#ff8f3c'], [5, 14, '#ffd766']]) for (let i = 0; i < tall; i++) {
+  for (const [half, tall, col] of [[12, 30 * big, '#e2562f'], [9, 23 * big, '#ff8f3c'], [5, 14 * big, '#ffd766']]) for (let i = 0; i < tall; i++) {
     const k = i / tall, wide = half * Math.sin(Math.PI * Math.min(1, (k * 0.72 + 0.28))) * (1 + 0.16 * Math.sin(i * 0.8 - t * 11));
     rect(c, x - wide + Math.sin(i * 0.32 - t * 7) * k * 4 + flick * k, y - 3 - i, wide * 2, 1, col);
   }

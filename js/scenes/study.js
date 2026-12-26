@@ -1,8 +1,10 @@
 import { R, cable, disc, glow, layer, line, rain, rect, rng, sky, steam } from './pixel.js';
+import { dim, fading, playable, spot } from './play.js';
 
 export default {
   id: 'study',
   name: 'Rainy desk',
+  tags: 'rain window city night books cat lofi girl room',
   accent: '#f2b45c',
   sounds: { lofi: 0.55, rain: 0.6 },
   create(w, h) {
@@ -82,7 +84,18 @@ export default {
     const bulbCount = R(win.w / 17);
     const bulbs = Array.from({ length: bulbCount }, (_, i) => (i + 0.5) / bulbCount);
 
-    return (c, t) => {
+    let lamp = true, flash = -9;
+    const spots = [
+      spot([lampX - 4, desk - 22], 18, 26, () => (lamp = !lamp)),
+      spot([w * 0.47 + 21, desk - 3], 22, 14, (fx) => fx.notes(w * 0.47 + 21, desk - 18)),
+      spot([catX, bottom - 12], 13, 18, (fx) => { fx.say(catX, bottom - 32, 'MEOW'); fx.hearts(catX, bottom - 28); }),
+      spot([w * 0.67 + 6, desk + 7], 9, 9, (fx) => fx.puff(w * 0.67 + 6, desk - 1)),
+      spot([w * 0.055, desk - 16], 17, 26, (fx, t, x, y) => fx.bits(x, y, ['#5a8a5c', '#83ad72', '#48744f'])),
+      spot([manX, desk + 6], 24, 40, (fx) => fx.say(manX, desk - 50, 'HI!')),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < bottom) flash = t; else fx.sparks(x, y); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(outside, 0, 0);
       for (const b of blinkers) if (Math.sin(t * 0.13 + b.p) > 0.3) rect(c, b.x, b.y, 2, 3, b.color);
       falling(c, t);
@@ -91,6 +104,8 @@ export default {
         rect(c, b.x, y - 5, 1, 5, 'rgba(200,228,236,.12)');
         rect(c, b.x, y, 1, 2, 'rgba(220,240,244,.5)');
       }
+      // Lightning, from a click on the window
+      const bolt = fading(t, flash, 0.7); if (bolt > 0) rect(c, 0, 0, w, h, `rgba(214,230,255,${bolt * (Math.sin(t * 40) > 0 ? 0.5 : 0.2)})`);
       c.drawImage(room, 0, 0);
 
       // Fairy lights
@@ -103,8 +118,8 @@ export default {
       });
 
       const flicker = Math.sin(t * 9) * Math.sin(t * 2.3) > 0.8 ? 0.005 : 0;
-      glow(c, lampX - 8, desk - 22, 74, '255,190,100', 0.045 - flicker);
-      disc(c, lampX - 10, desk + 9, 42, 'rgba(255,205,125,.16)', 7);
+      if (lamp) { glow(c, lampX - 8, desk - 22, 74, '255,190,100', 0.045 - flicker); disc(c, lampX - 10, desk + 9, 42, 'rgba(255,205,125,.16)', 7); }
+      else rect(c, lampX - 19, desk - 31, 23, 2, '#4a5a58');
       steam(c, R(w * 0.67) + 6, desk - 1, 22, t);
       const tx = R(w * 0.47);
       for (const k of [16, 25]) {
@@ -117,7 +132,8 @@ export default {
       cat(c, catX, bottom + 2, t);
       plant(c, R(w * 0.055), desk + 10, t);
       student(c, manX, desk, h, t);
-    };
+      if (!lamp) dim(c, w, h, 0.3);
+    });
   },
 };
 

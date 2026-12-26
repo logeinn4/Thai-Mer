@@ -1,11 +1,13 @@
 import { COATS, sittingCat, sleepingCat } from './cat.js';
 import { R, disc, glow, layer, letters, line, rain, rect, rng, sky, steam } from './pixel.js';
+import { dim, fading, playable, spot } from './play.js';
 
 const WOOD = '#8a5a40', LIGHT = '#b88258', DARK = '#5a382f';
 
 export default {
   id: 'catcafe',
   name: 'Cat café',
+  tags: 'cats coffee rain cozy kitten shop animals',
   accent: '#ffc78a',
   sounds: { purr: 0.45, cafe: 0.4, rain: 0.3, lofi: 0.35 },
   create(w, h) {
@@ -36,10 +38,24 @@ export default {
     const wet = rain([win.x, win.y, win.w, win.h], R(win.w / 4), 5);
     const lamps = narrow ? [0.2, 0.8] : [0.14, 0.42, 0.68, 0.94];
 
-    return (c, t) => {
+    let lamp = true, flash = -9;
+    const cat = (x, y, s = 9) => spot([x, y - s * 1.3], s * 1.9, s * 1.8, (fx) => { fx.say(x, y - s * 3.4, 'MEOW'); fx.hearts(x, y - s * 3); });
+    const kitten = R(w * (narrow ? 0.4 : 0.52));
+    const spots = [
+      cat(win.x + win.w * 0.16, sill, 8),
+      cat(win.x + win.w * 0.86, sill, 9),
+      ...(narrow ? [] : [cat(w * 0.09, h * 0.28, 7), cat(w * 0.2, h * 0.48, 8), spot([w * 0.14 + 23, h * 0.62 - 14], 23, 14, (fx) => fx.puff(w * 0.19, h * 0.62 - 26)), spot([w * 0.065, h * 0.62 - 8], 16, 9, (fx) => fx.sparks(w * 0.065, h * 0.62 - 12, '#ffd0c0'))]),
+      spot([w * 0.87, stand - 34], 24, 9, (fx) => { fx.puff(w * 0.87 - 9, stand - 40); fx.puff(w * 0.87 + 9, stand - 40); }),
+      spot([kitten - 2, stand - 14], 22, 16, (fx) => { fx.say(kitten + 2, stand - 28, 'MEW'); fx.hearts(kitten + 2, stand - 26); }),
+      ...lamps.map((k) => spot([w * k, h * 0.05 + 5], 12, 8, () => (lamp = !lamp))),
+    ];
+    const anywhere = (fx, t, x, y) => { if (x > win.x && x < win.x + win.w && y < sill) flash = t; else fx.sparks(x, y); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(back, 0, 0);
       for (const b of lights) disc(c, b.x, b.y, b.s, `rgba(${b.c},${0.24 + 0.08 * Math.sin(t * 0.8 + b.p)})`);
       wet(c, t);
+      const bolt = fading(t, flash, 0.7); if (bolt > 0) rect(c, win.x, win.y, win.w, win.h, `rgba(214,230,255,${bolt * (Math.sin(t * 40) > 0 ? 0.5 : 0.2)})`);
       c.drawImage(front, 0, 0);
       if (!narrow) { const on = Math.sin(t * 7) * Math.sin(t * 1.3) > -0.9; glow(c, w * 0.885, h * 0.15, 30, '255,150,120', on ? 0.05 : 0.02); letters(c, 'CAFE', R(w * 0.885) - 15, R(h * 0.13), on ? '#ffb49a' : '#8f5f5a', 2); }
       sleepingCat(c, win.x + win.w * 0.16, sill, 8, COATS.cream, t);
@@ -51,8 +67,9 @@ export default {
       }
       steam(c, w * 0.87 - 9, stand - 40, 20, t, 0.5); steam(c, w * 0.87 + 9, stand - 40, 18, t + 2, 0.4);
       play(c, R(w * (narrow ? 0.4 : 0.52)), stand, sill + 6, t);
-      for (const k of lamps) { const lx = R(w * k); rect(c, lx, 0, 1, h * 0.05, '#2b1c20'); for (let i = 0; i < 8; i++) rect(c, lx - 3 - i, h * 0.05 + i, 7 + i * 2, 1, '#d9614c'); rect(c, lx - 4, h * 0.05 + 8, 9, 2, '#ffeec0'); glow(c, lx, h * 0.05 + 10, 36, '255,214,150', 0.045); }
-    };
+      for (const k of lamps) { const lx = R(w * k); rect(c, lx, 0, 1, h * 0.05, '#2b1c20'); for (let i = 0; i < 8; i++) rect(c, lx - 3 - i, h * 0.05 + i, 7 + i * 2, 1, '#d9614c'); rect(c, lx - 4, h * 0.05 + 8, 9, 2, lamp ? '#ffeec0' : '#6b4a44'); if (lamp) glow(c, lx, h * 0.05 + 10, 36, '255,214,150', 0.045); }
+      if (!lamp) dim(c, w, h, 0.32);
+    });
   },
 };
 

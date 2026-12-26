@@ -1,10 +1,12 @@
 import { R, disc, layer, letters, line, rect, rng, sky } from './pixel.js';
+import { fading, playable, spot } from './play.js';
 
 const INK = '#23272b', FUR = '#f4f0e2', SHADE = '#d3d3c4';
 
 export default {
   id: 'panda',
   name: 'Panda zoo',
+  tags: 'bamboo animals zoo cute waterfall forest nature',
   accent: '#a9dc7c',
   sounds: { stream: 0.5, birds: 0.45, lofi: 0.4 },
   create(w, h) {
@@ -23,7 +25,17 @@ export default {
     });
     const near = Array.from({ length: 6 }, (_, i) => ({ x: (i < 3 ? i * 0.045 : 0.89 + (i - 3) * 0.05) * w + r() * 6, p: r() * 6, s: 4 + r() * 2 }));
     const leaves = Array.from({ length: 13 }, () => ({ x: r() * w, y: r() * h, p: r() * 6 }));
-    return (c, t) => {
+    let shove = -99;
+    const at = { cub: R(w * 0.42), nap: R(w * 0.7), eat: R(w * 0.22) };
+    const spots = [
+      spot([w * 0.9 - 4, lawn], 48, 34, (fx) => fx.ripple(w * 0.9 - 6, lawn + 22)),
+      spot([at.cub, lawn - 14], 32, 30, (fx, t) => { shove = t; fx.hearts(at.cub, lawn - 36); }),
+      spot([at.nap, lawn + 24], 42, 22, (fx) => { fx.say(at.nap - 25, lawn + 8, '!'); fx.hearts(at.nap - 25, lawn + 12); }),
+      spot([at.eat, lawn + 6], 34, 46, (fx) => { fx.say(at.eat, lawn - 38, 'YUM'); fx.hearts(at.eat, lawn - 32); }),
+    ];
+    const anywhere = (fx, t, x, y) => fx.bits(x, y, ['#c5dd84', '#86b455', '#5d9a4a']);
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(back, 0, 0);
       // Slanted light through the canopy
       for (let i = 0; i < 4; i++) {
@@ -31,13 +43,13 @@ export default {
         for (let y = 0; y < lawn + 26; y += 2) rect(c, x + y * 0.42, y, 15 + i * 5, 2, `rgba(255,244,190,${a})`);
       }
       water(c, R(w * 0.9), lawn, h, t);
-      cub(c, R(w * 0.42), lawn, t);
+      cub(c, R(w * 0.42), lawn, t, fading(t, shove, 7));
       sleeper(c, R(w * 0.7), lawn + 34, t);
       eater(c, R(w * 0.22), lawn + 45, t);
       for (const n of near) { const s = Math.sin(t * 0.7 + n.p) * 3; for (let i = 0; i < h; i += 1) { const k = 1 - i / h; const x = n.x + s * k * k; rect(c, x, i, n.s, 1, i % 38 < 2 ? '#c5dd84' : '#5d9a4a'); rect(c, x + n.s - 2, i, 2, 1, i % 38 < 2 ? '#8fb45e' : '#417a3f'); } for (let k = 0; k < 4; k++) tuft(c, n.x + s * (1 - k * 0.2) + 2, 20 + k * 52 + n.p * 5, k % 2 ? 1 : -1, Math.sin(t * 1.3 + k + n.p)); }
       for (const l of leaves) { const y = (l.y + t * 9) % h, x = (((l.x + Math.sin(t * 0.9 + l.p) * 13 + t * 2) % w) + w) % w; rect(c, x, y, 3, 1, '#c5dd84'); rect(c, x + 1, y + 1, 2, 1, '#86b455'); }
       fence(c, w, h);
-    };
+    });
   },
 };
 
@@ -90,8 +102,8 @@ function eater(c, x, y, t) {
   line(c, x + 21, y - 38, x + 21, y - 49 + lift, INK, 9); disc(c, x + 23, y - 50 + lift, 6, INK, 5);
 }
 
-function cub(c, x, y, t) {
-  const a = Math.sin(t * 1.25) * 0.4, px = x + Math.sin(a) * 36, py = y - 40 + Math.cos(a) * 36;
+function cub(c, x, y, t, more) {
+  const a = Math.sin(t * 1.25) * (0.4 + more * 0.45), px = x + Math.sin(a) * 36, py = y - 40 + Math.cos(a) * 36;
   line(c, x, y - 40, px, py - 11, '#d9c39a', 2);
   disc(c, x + 2, y + 13, 18, 'rgba(24,56,34,.3)', 3);
   disc(c, px, py, 14, INK, 14); disc(c, px, py, 8, '#548c4c', 8);

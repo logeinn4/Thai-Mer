@@ -127,22 +127,33 @@ function anghamiWindow(slot, item) {
   // Leave popup.opener alone: a window cut off from this page can't be closed by it.
   popup.location.href = `https://play.anghami.com/${item.type}/${item.id}`;
   const note = document.createElement('p');
-  note.textContent = 'Playing in the Anghami window. Press play there.';
+  note.textContent = 'Your playlist is open in the Anghami window. Press play there. It closes when the timer ends.';
   slot.replaceChildren(note);
   return { canControl: false, play() {}, pause() {}, destroy: () => popup.close() };
 }
 
-async function anghami(slot, item) {
-  if (item.inWindow) return anghamiWindow(slot, item);
+async function anghami(slot, item, { onError }) {
+  if (!item.here) return anghamiWindow(slot, item);
   const frame = document.createElement('iframe');
   frame.src = `https://widget.anghami.com/${item.type}/${item.id}?theme=fulldark&layout=wide`;
   frame.title = 'Anghami player';
   frame.allow = 'autoplay; encrypted-media';
   frame.height = item.type === 'song' ? 152 : 300;
   slot.replaceChildren(frame);
+  // For some playlists the widget moves to a page that can't be shown inside
+  // another site. The browser then draws a grey "blocked" box, so replace it.
+  const blocked = (e) => {
+    if (e.effectiveDirective !== 'frame-src' || !frame.isConnected) return;
+    frame.remove();
+    onError('Anghami doesn’t let this playlist play inside other sites. Open it in the Anghami window instead.', true);
+  };
+  document.addEventListener('securitypolicyviolation', blocked);
   // Anghami's widget can't be controlled from outside, so removing it is the
   // only way to stop it.
-  return { canControl: false, play() {}, pause() {}, destroy: () => frame.remove() };
+  return { canControl: false, play() {}, pause() {}, destroy() {
+    document.removeEventListener('securitypolicyviolation', blocked);
+    frame.remove();
+  } };
 }
 
 const makers = { spotify, youtube, anghami };

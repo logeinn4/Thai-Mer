@@ -1,10 +1,12 @@
 import { R, cable, disc, glow, layer, line, rect, rng, sky, steam } from './pixel.js';
+import { fading, playable, spot } from './play.js';
 
 const IRON = '#2b2338';
 
 export default {
   id: 'balcony',
   name: 'Beirut balcony',
+  tags: 'lebanon beirut sea sunset coffee city laundry mediterranean',
   accent: '#ffb27a',
   sounds: { waves: 0.4, cafe: 0.25, lofi: 0.4 },
   create(w, h) {
@@ -54,9 +56,21 @@ export default {
     });
     const washing = Array.from({ length: 5 }, (_, i) => ({ k: 0.13 + i * 0.18, c: ['#f6ead2', '#d9614c', '#f0c25e', '#4f8f96', '#f6ead2'][i], kind: i % 3, p: r() * 6 }));
 
-    return (c, t) => {
+    let lit = true, gust = -99;
+    const cup = [R(w * (w < 300 ? 0.36 : 0.23)), R(h * 0.745)];
+    const spots = [
+      spot([sunX, horizon - 12], 20, 12, (fx, t, x, y) => fx.sparks(x, y)),
+      spot([w * 0.82, horizon - 20], w * 0.19, 34, () => (lit = !lit)),
+      spot([w * 0.86, h * 0.46], w * 0.14, 16, (fx, t) => (gust = t)),
+      spot([w * 0.86, h * 0.86], 38, 24, (fx, t, x, y) => fx.bits(x, y, ['#ef5a4a', '#ffb0a0', '#4f8a56'])),
+      spot([w * 0.04, h * 0.18], w * 0.06, h * 0.18, (fx, t, x, y) => fx.bits(x, y, ['#d6457c', '#f06a98', '#ffe3ea'], 20)),
+      spot([cup[0] + 2, cup[1] - 8], 32, 14, (fx) => { fx.puff(cup[0] - 7, cup[1] - 18); fx.puff(cup[0] + 16, cup[1] - 8); }),
+    ];
+    const anywhere = (fx, t, x, y) => { if (y < horizon) fx.firework(x, y); else if (y < floor) fx.fish(x, y); else fx.sparks(x, y); };
+
+    return playable(spots, anywhere, (c, t) => {
       c.drawImage(back, 0, 0);
-      for (const v of seen) if (Math.sin(t * 0.09 + v.p) > -0.15) rect(c, v.x, v.y, 2, 3, v.p > 4 ? '#ffe9b0' : '#ffc470');
+      if (lit) for (const v of seen) if (Math.sin(t * 0.09 + v.p) > -0.15) rect(c, v.x, v.y, 2, 3, v.p > 4 ? '#ffe9b0' : '#ffc470');
       for (let y = horizon + 2; y < rail; y += 2) { const half = 17 * (0.5 + 0.5 * Math.sin(y * 1.7 + t * 2)) + 4; rect(c, sunX - half, y, half * 2, 1, `rgba(255,226,160,${0.55 - (y - horizon) / 110})`); }
       for (let i = 0; i < w / 10; i++) if (Math.sin(t * 1.6 + i * 2.1) > 0.3) rect(c, (i * 71 + t * 2) % w, horizon + 4 + ((i * 17) % (floor - horizon)), 5, 1, 'rgba(255,226,190,.28)');
       const boat = ((t * 2.2 + w * 0.2) % (w * 0.62)) - 10;
@@ -65,9 +79,9 @@ export default {
       c.drawImage(front, 0, 0);
       const x0 = w * 0.72, y0 = h * 0.435, y1 = h * 0.4;
       cable(c, x0, y0, w, y1, 7, '#efe0c8');
-      for (const q of washing) cloth(c, x0 + (w - x0) * q.k, y0 + (y1 - y0) * q.k + 28 * q.k * (1 - q.k), q, t);
+      for (const q of washing) cloth(c, x0 + (w - x0) * q.k, y0 + (y1 - y0) * q.k + 28 * q.k * (1 - q.k), q, t, fading(t, gust, 3));
       coffee(c, R(w * (w < 300 ? 0.36 : 0.23)), R(h * 0.745), h, t);
-    };
+    });
   },
 };
 
@@ -110,8 +124,8 @@ function pots(c, x, y) {
   }
 }
 
-function cloth(c, x, y, q, t) {
-  const sway = Math.sin(t * 1.3 + q.p);
+function cloth(c, x, y, q, t, wind) {
+  const sway = Math.sin(t * 1.3 + q.p) * (1 - wind) + (2.4 + Math.sin(t * 11 + q.p)) * wind;
   const wide = [15, 11, 18][q.kind], tall = [20, 24, 15][q.kind];
   for (let i = 0; i < tall; i++) {
     const k = i / tall, shift = sway * k * k * 6 + Math.sin(t * 2.4 + i * 0.3 + q.p) * k;
