@@ -7,7 +7,7 @@ const PLANETS = [
   { name: 'VENUS', a: 0.26, s: 5, year: 0.62, at: 0.5, bands: ['#eac98a', '#d9a860', '#f3dca8'] },
   { name: 'EARTH', a: 0.36, s: 6, year: 1, at: 2.45, bands: ['#3f86b8', '#3f86b8', '#4c96c4'], land: '#6fae62', cap: '#f4f7f2', moon: true },
   { name: 'MARS', a: 0.455, s: 4, year: 1.88, at: 5.6, bands: ['#cf6a45', '#b9553a', '#e08a5e'], cap: '#f6e6da' },
-  { name: 'JUPITER', a: 0.62, s: 15, year: 11.9, at: 2.75, bands: ['#e2b98c', '#c48a63', '#f0d9b5', '#b87650', '#ead0a6'], spot: '#b84f3a' },
+  { name: 'JUPITER', a: 0.62, s: 15, year: 11.9, at: 2.05, bands: ['#e2b98c', '#c48a63', '#f0d9b5', '#b87650', '#ead0a6'], spot: '#b84f3a' },
   { name: 'SATURN', a: 0.765, s: 11, year: 29.5, at: 0.35, bands: ['#e9cf96', '#d8b878', '#f3e2b8'], ring: ['#cdb07c', '#f0dcae', '#a88c62'] },
   { name: 'URANUS', a: 0.885, s: 8, year: 84, at: 3.75, bands: ['#a5dfe0', '#8fd0d6', '#bdeaea'], tilt: true },
   { name: 'NEPTUNE', a: 1, s: 8, year: 165, at: 5.85, bands: ['#4a76d6', '#3d62bf', '#6a92e2'] },
